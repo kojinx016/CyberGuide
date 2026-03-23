@@ -1,0 +1,172 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* CyberGuide - Professional, calm, trustworthy palette */
+    --background: 210 20% 98%;
+    --foreground: 215 25% 17%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 215 25% 17%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 25% 17%;
+
+    /* Muted slate blue - trustworthy, calm */
+    --primary: 215 50% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 15% 93%;
+    --secondary-foreground: 215 25% 27%;
+
+    --muted: 210 15% 95%;
+    --muted-foreground: 215 15% 50%;
+
+    --accent: 210 20% 90%;
+    --accent-foreground: 215 25% 25%;
+
+    /* Status colors - subtle and professional */
+    --success: 152 45% 45%;
+    --success-foreground: 0 0% 100%;
+    
+    --warning: 38 70% 50%;
+    --warning-foreground: 0 0% 100%;
+    
+    --danger: 0 55% 50%;
+    --danger-foreground: 0 0% 100%;
+
+    --destructive: 0 55% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 210 20% 88%;
+    --input: 210 20% 88%;
+    --ring: 215 50% 45%;
+
+    --radius: 0.5rem;
+
+    /* Sidebar */
+    --sidebar-background: 210 20% 97%;
+    --sidebar-foreground: 215 25% 27%;
+    --sidebar-primary: 215 50% 45%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 15% 93%;
+    --sidebar-accent-foreground: 215 25% 25%;
+    --sidebar-border: 210 20% 88%;
+    --sidebar-ring: 215 50% 45%;
+  }
+
+  .dark {
+    --background: 220 20% 10%;
+    --foreground: 210 20% 95%;
+
+    --card: 220 18% 13%;
+    --card-foreground: 210 20% 95%;
+
+    --popover: 220 18% 13%;
+    --popover-foreground: 210 20% 95%;
+
+    --primary: 215 55% 55%;
+    --primary-foreground: 220 20% 10%;
+
+    --secondary: 220 15% 20%;
+    --secondary-foreground: 210 20% 90%;
+
+    --muted: 220 15% 18%;
+    --muted-foreground: 215 15% 60%;
+
+    --accent: 220 15% 22%;
+    --accent-foreground: 210 20% 95%;
+
+    --success: 152 50% 40%;
+    --success-foreground: 0 0% 100%;
+    
+    --warning: 38 65% 45%;
+    --warning-foreground: 0 0% 100%;
+    
+    --danger: 0 50% 45%;
+    --danger-foreground: 0 0% 100%;
+
+    --destructive: 0 50% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 15% 22%;
+    --input: 220 15% 22%;
+    --ring: 215 55% 55%;
+
+    --sidebar-background: 220 18% 12%;
+    --sidebar-foreground: 210 20% 90%;
+    --sidebar-primary: 215 55% 55%;
+    --sidebar-primary-foreground: 220 20% 10%;
+    --sidebar-accent: 220 15% 18%;
+    --sidebar-accent-foreground: 210 20% 95%;
+    --sidebar-border: 220 15% 22%;
+    --sidebar-ring: 215 55% 55%;
+  }
+}
+
+@layer base {
+  html {
+    @apply bg-slate-950;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-slate-950 text-foreground font-sans antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  .step-indicator-active {
+    @apply bg-primary text-primary-foreground;
+  }
+  
+  .step-indicator-completed {
+    @apply bg-primary/20 text-primary border-primary;
+  }
+  
+  .step-indicator-pending {
+    @apply bg-muted text-muted-foreground border-border;
+  }
+
+  .risk-badge-low {
+    @apply bg-success/15 text-success border border-success/30;
+  }
+  
+  .risk-badge-medium {
+    @apply bg-warning/15 text-warning border border-warning/30;
+  }
+  
+  .risk-badge-high {
+    @apply bg-danger/15 text-danger border border-danger/30;
+  }
+
+  .evidence-status-complete {
+    @apply bg-success/10 text-success;
+  }
+  
+  .evidence-status-incomplete {
+    @apply bg-warning/10 text-warning;
+  }
+}
+
+@layer utilities {
+  .card-elevated {
+    @apply bg-card shadow-sm border border-border/50 rounded-lg;
+  }
+  
+  .section-header {
+    @apply text-lg font-semibold text-foreground mb-4;
+  }
+  
+  .helper-text {
+    @apply text-sm text-muted-foreground;
+  }
+}

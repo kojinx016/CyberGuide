@@ -1,0 +1,802 @@
+[
+  {
+    "incident_id": 1,
+    "name": "Rahul Sharma",
+    "phone_number": "9876543210",
+    "incident_date": "2021-03-14T00:00:00.000Z",
+    "amount_involved": 15000,
+    "description": "I received an email claiming to be from SBI asking me to update my KYC details. After entering my credentials, money was transferred from my account without my knowledge."
+  },
+  {
+    "incident_id": 2,
+    "name": "Priya Patel",
+    "phone_number": "9123456780",
+    "incident_date": "2020-07-22T00:00:00.000Z",
+    "amount_involved": 42000,
+    "description": "Received a message with a fake bank link, entered OTP and later noticed unauthorized transfers."
+  },
+  {
+    "incident_id": 3,
+    "name": "Anil Kumar",
+    "phone_number": "9870012345",
+    "incident_date": "2022-01-10T00:00:00.000Z",
+    "amount_involved": 8000,
+    "description": "Installed a malicious app that requested UPI permissions; later saw several debits."
+  },
+  {
+    "incident_id": 4,
+    "name": "Sunita Rao",
+    "phone_number": "9988776655",
+    "incident_date": "2019-11-05T00:00:00.000Z",
+    "amount_involved": 250000,
+    "description": "A caller impersonated a bank executive and convinced me to share sensitive details. Large transfers followed."
+  },
+  {
+    "incident_id": 5,
+    "name": "Vikram Singh",
+    "phone_number": "9765432109",
+    "incident_date": "2023-06-18T00:00:00.000Z",
+    "amount_involved": 5000,
+    "description": "Clicked a phishing link from an SMS claiming to be from a payment app; unauthorized charges appeared later."
+  },
+  {
+    "incident_id": 6,
+    "name": "Aisha Khan",
+    "phone_number": "9012345678",
+    "incident_date": "2021-09-02T00:00:00.000Z",
+    "amount_involved": 21000,
+    "description": "Received an unexpected parcel message, followed instructions and shared details; account compromise occurred."
+  },
+  {
+    "incident_id": 7,
+    "name": "John Doe",
+    "phone_number": "7890123456",
+    "incident_date": "2020-03-30T00:00:00.000Z",
+    "amount_involved": 13000,
+    "description": "Scam website mimicked my bank login; after providing credentials, money was withdrawn."
+  },
+  {
+    "incident_id": 8,
+    "name": "Maria Fernandes",
+    "phone_number": "9876501234",
+    "incident_date": "2019-12-12T00:00:00.000Z",
+    "amount_involved": 7600,
+    "description": "A fraudulent customer service requested CVV and OTP over chat; my card was used for online purchases."
+  },
+  {
+    "incident_id": 9,
+    "name": "Sanjay Gupta",
+    "phone_number": "9980001122",
+    "incident_date": "2024-02-05T00:00:00.000Z",
+    "amount_involved": 9500,
+    "description": "After sharing UPI QR code with a stranger, multiple small debits were made without my consent."
+  },
+  {
+    "incident_id": 10,
+    "name": "Nisha Mehta",
+    "phone_number": "9011223344",
+    "incident_date": "2022-10-21T00:00:00.000Z",
+    "amount_involved": 18000,
+    "description": "A fake job offer asked for bank details and registration fee; after providing details, funds were stolen."
+  },
+  {
+    "incident_id": 11,
+    "name": "Arjun Verma",
+    "phone_number": "9123004455",
+    "incident_date": "2021-08-14T00:00:00.000Z",
+    "amount_involved": 23000,
+    "description": "Malicious link on social media led to a login page that stole my banking credentials."
+  },
+  {
+    "incident_id": 12,
+    "name": "Kavita Joshi",
+    "phone_number": "9876112233",
+    "incident_date": "2020-04-11T00:00:00.000Z",
+    "amount_involved": 600,
+    "description": "Small unauthorized transaction after sharing details with a third-party payment site."
+  },
+  {
+    "incident_id": 13,
+    "name": "Deepak Nair",
+    "phone_number": "9982334455",
+    "incident_date": "2019-05-26T00:00:00.000Z",
+    "amount_involved": 45000,
+    "description": "Received an email with an invoice and instructions to pay urgently; turned out to be a scam and payments were sent."
+  },
+  {
+    "incident_id": 14,
+    "name": "Rohit Reddy",
+    "phone_number": "9875443321",
+    "incident_date": "2023-01-19T00:00:00.000Z",
+    "amount_involved": 3200,
+    "description": "Fake contest winner call requested bank details; small test debits were taken."
+  },
+  {
+    "incident_id": 15,
+    "name": "Leena Menon",
+    "phone_number": "9800123456",
+    "incident_date": "2024-04-08T00:00:00.000Z",
+    "amount_involved": 1500,
+    "description": "Unauthorized micro-transactions were noticed after installing a coupon app."
+  },
+  {
+    "incident_id": 16,
+    "name": "Mohammed Ali",
+    "phone_number": "9123450000",
+    "incident_date": "2022-07-07T00:00:00.000Z",
+    "amount_involved": 99000,
+    "description": "Account takeover occurred after phishing; large transfers made."
+  },
+  {
+    "incident_id": 17,
+    "name": "Suresh Babu",
+    "phone_number": "9076543210",
+    "incident_date": "2021-11-11T00:00:00.000Z",
+    "amount_involved": 4200,
+    "description": "Fake maintenance message led to granting app permissions; unauthorized debits followed."
+  },
+  {
+    "incident_id": 18,
+    "name": "Tanya Kapoor",
+    "phone_number": "9987654321",
+    "incident_date": "2020-02-02T00:00:00.000Z",
+    "amount_involved": 27000,
+    "description": "Scam website copied merchant page; payments were redirected to scammers."
+  },
+  {
+    "incident_id": 19,
+    "name": "Rita Das",
+    "phone_number": "9011002233",
+    "incident_date": "2019-08-09T00:00:00.000Z",
+    "amount_involved": 32000,
+    "description": "Caller convinced me to share OTP to stop a fake transaction; OTP was used to move money."
+  },
+  {
+    "incident_id": 20,
+    "name": "Ishaan Bhatt",
+    "phone_number": "9871223344",
+    "incident_date": "2023-09-03T00:00:00.000Z",
+    "amount_involved": 7600,
+    "description": "Paid a refund fee on a fake ecommerce support site and lost money."
+  },
+  {
+    "incident_id": 21,
+    "name": "Neha Sharma",
+    "phone_number": "9123451111",
+    "incident_date": "2020-10-15T00:00:00.000Z",
+    "amount_involved": 5400,
+    "description": "An app asked to verify payment method and charged without my consent."
+  },
+  {
+    "incident_id": 22,
+    "name": "Rakesh Jain",
+    "phone_number": "9879870000",
+    "incident_date": "2021-12-25T00:00:00.000Z",
+    "amount_involved": 125000,
+    "description": "Fraudulent loan offer asked for processing fees; after paying, no loan provided and money lost."
+  },
+  {
+    "incident_id": 23,
+    "name": "Pooja Lakhani",
+    "phone_number": "9988001122",
+    "incident_date": "2022-03-01T00:00:00.000Z",
+    "amount_involved": 6800,
+    "description": "Fake friend request on social media resulted in phishing and small transfers."
+  },
+  {
+    "incident_id": 24,
+    "name": "Kabir Khan",
+    "phone_number": "9098765432",
+    "incident_date": "2019-09-09T00:00:00.000Z",
+    "amount_involved": 16000,
+    "description": "Scammers accessed UPI after tricking me into scanning a bogus QR code."
+  },
+  {
+    "incident_id": 25,
+    "name": "Shreya Iyer",
+    "phone_number": "9877004455",
+    "incident_date": "2024-06-01T00:00:00.000Z",
+    "amount_involved": 300,
+    "description": "One-time small debit noticed after giving app payment access for a trial."
+  },
+  {
+    "incident_id": 26,
+    "name": "Manish Shah",
+    "phone_number": "9766001122",
+    "incident_date": "2021-05-12T00:00:00.000Z",
+    "amount_involved": 42000,
+    "description": "Invoice scam tricked me into paying what looked like a vendor invoice."
+  },
+  {
+    "incident_id": 27,
+    "name": "Divya Pillai",
+    "phone_number": "9988122334",
+    "incident_date": "2022-08-29T00:00:00.000Z",
+    "amount_involved": 7200,
+    "description": "Fake UPI collection request from a contact; later found it was fraud."
+  },
+  {
+    "incident_id": 28,
+    "name": "Anika Bose",
+    "phone_number": "9876540001",
+    "incident_date": "2020-06-06T00:00:00.000Z",
+    "amount_involved": 2500,
+    "description": "A scammer posed as a tax officer and requested details; my account had small debits."
+  },
+  {
+    "incident_id": 29,
+    "name": "Karan Jha",
+    "phone_number": "9012003344",
+    "incident_date": "2023-11-20T00:00:00.000Z",
+    "amount_involved": 15800,
+    "description": "After responding to a fake classified ad, I was asked to send payment which disappeared."
+  },
+  {
+    "incident_id": 30,
+    "name": "Bineet Malhotra",
+    "phone_number": "9876012345",
+    "incident_date": "2021-02-02T00:00:00.000Z",
+    "amount_involved": 30000,
+    "description": "A friend account was hacked and asked me to transfer money; I lost funds."
+  },
+  {
+    "incident_id": 31,
+    "name": "Zoya Siddiqui",
+    "phone_number": "9988443322",
+    "incident_date": "2019-01-18T00:00:00.000Z",
+    "amount_involved": 12400,
+    "description": "Fake customer care chat led to sharing of OTP and loss of money."
+  },
+  {
+    "incident_id": 32,
+    "name": "Aditya Chauhan",
+    "phone_number": "9011227788",
+    "incident_date": "2020-05-05T00:00:00.000Z",
+    "amount_involved": 9800,
+    "description": "Fake promotional link requested payment information and misused it." 
+  },
+  {
+    "incident_id": 33,
+    "name": "Renu Agarwal",
+    "phone_number": "9877099001",
+    "incident_date": "2022-09-09T00:00:00.000Z",
+    "amount_involved": 1500,
+    "description": "Micro-transaction observed after accepting a discount coupon via unknown site." 
+  },
+  {
+    "incident_id": 34,
+    "name": "Vivek Mishra",
+    "phone_number": "9123409876",
+    "incident_date": "2024-07-07T00:00:00.000Z",
+    "amount_involved": 4500,
+    "description": "Fake transfer request via chat; I realized only after small debits appeared."
+  },
+  {
+    "incident_id": 35,
+    "name": "Komal Saini",
+    "phone_number": "9982113344",
+    "incident_date": "2021-04-04T00:00:00.000Z",
+    "amount_involved": 21000,
+    "description": "Scammer convinced me to 'secure' my account and then misused the access."
+  },
+  {
+    "incident_id": 36,
+    "name": "Harish Nambiar",
+    "phone_number": "9876789000",
+    "incident_date": "2019-10-10T00:00:00.000Z",
+    "amount_involved": 10500,
+    "description": "Phishing link in an invoice email led to credential theft and transfers."
+  },
+  {
+    "incident_id": 37,
+    "name": "Lalit Bhardwaj",
+    "phone_number": "9011992333",
+    "incident_date": "2023-03-03T00:00:00.000Z",
+    "amount_involved": 6700,
+    "description": "Fake cancellation fee was paid to scammers posing as an ecommerce agent."
+  },
+  {
+    "incident_id": 38,
+    "name": "Meera Sethi",
+    "phone_number": "9871234455",
+    "incident_date": "2022-02-14T00:00:00.000Z",
+    "amount_involved": 5400,
+    "description": "Received phishing SMS asking for bank verification; soon unauthorized debits appeared."
+  },
+  {
+    "incident_id": 39,
+    "name": "Gaurav Ahuja",
+    "phone_number": "9989003344",
+    "incident_date": "2020-01-20T00:00:00.000Z",
+    "amount_involved": 23500,
+    "description": "Fake tech support gained remote access and initiated transfers."
+  },
+  {
+    "incident_id": 40,
+    "name": "Rashmi Desai",
+    "phone_number": "9012334455",
+    "incident_date": "2021-06-16T00:00:00.000Z",
+    "amount_involved": 1250,
+    "description": "Small unauthorized charge from a site where I once stored card details."
+  },
+  {
+    "incident_id": 41,
+    "name": "Sahil Arora",
+    "phone_number": "9876541123",
+    "incident_date": "2019-04-04T00:00:00.000Z",
+    "amount_involved": 9200,
+    "description": "Targeted phishing email contained link to a fake bank portal."
+  },
+  {
+    "incident_id": 42,
+    "name": "Monica Bhatia",
+    "phone_number": "9984332211",
+    "incident_date": "2021-01-25T00:00:00.000Z",
+    "amount_involved": 4100,
+    "description": "Accepted a software update from an unknown site; saw unauthorized debits."
+  },
+  {
+    "incident_id": 43,
+    "name": "Amit Roy",
+    "phone_number": "9012445566",
+    "incident_date": "2022-04-12T00:00:00.000Z",
+    "amount_involved": 19900,
+    "description": "Fake investment scheme promised high returns and took my upfront payment."
+  },
+  {
+    "incident_id": 44,
+    "name": "Bhavana Iyer",
+    "phone_number": "9871200123",
+    "incident_date": "2023-08-21T00:00:00.000Z",
+    "amount_involved": 760,
+    "description": "Small test debit after a trial subscription from unknown provider."
+  },
+  {
+    "incident_id": 45,
+    "name": "Ritu Singh",
+    "phone_number": "9988007766",
+    "incident_date": "2024-05-05T00:00:00.000Z",
+    "amount_involved": 9000,
+    "description": "Fake charity solicitation asked for donation via UPI; was fraudulent."
+  },
+  {
+    "incident_id": 46,
+    "name": "Tarun Sharma",
+    "phone_number": "9012330001",
+    "incident_date": "2020-11-11T00:00:00.000Z",
+    "amount_involved": 47000,
+    "description": "Business email compromise changed vendor details leading to misdirected payments."
+  },
+  {
+    "incident_id": 47,
+    "name": "Pavan Kumar",
+    "phone_number": "9874123000",
+    "incident_date": "2019-06-06T00:00:00.000Z",
+    "amount_involved": 31400,
+    "description": "Fake invoice tricked me into paying scammers posing as a supplier."
+  },
+  {
+    "incident_id": 48,
+    "name": "Yash Jain",
+    "phone_number": "9982110099",
+    "incident_date": "2021-07-07T00:00:00.000Z",
+    "amount_involved": 6000,
+    "description": "Shared OTP with an unknown caller claiming to be bank; money was transferred."
+  },
+  {
+    "incident_id": 49,
+    "name": "Neelima Varma",
+    "phone_number": "9011990088",
+    "incident_date": "2022-12-12T00:00:00.000Z",
+    "amount_involved": 27500,
+    "description": "Phishing form captured my card details during an online purchase and used later."
+  },
+  {
+    "incident_id": 50,
+    "name": "Kunal Bhattacharya",
+    "phone_number": "9876554433",
+    "incident_date": "2023-02-02T00:00:00.000Z",
+    "amount_involved": 150,
+    "description": "Tiny unauthorized deduction appeared after subscribing to an unknown service."
+  },
+  {
+    "incident_id": 51,
+    "name": "Shyam Prasad",
+    "phone_number": "9987001122",
+    "incident_date": "2020-09-09T00:00:00.000Z",
+    "amount_involved": 4800,
+    "description": "Scammers posing as a marketplace seller got prepayment and never delivered."
+  },
+  {
+    "incident_id": 52,
+    "name": "Payal Lamba",
+    "phone_number": "9011007788",
+    "incident_date": "2019-02-02T00:00:00.000Z",
+    "amount_involved": 6100,
+    "description": "Fake invoice email led to me paying into wrong account."
+  },
+  {
+    "incident_id": 53,
+    "name": "Ananya Ghosh",
+    "phone_number": "9879003344",
+    "incident_date": "2024-01-01T00:00:00.000Z",
+    "amount_involved": 25000,
+    "description": "Scammers convinced about an urgent tax refund and asked for bank details."
+  },
+  {
+    "incident_id": 54,
+    "name": "Siddharth Luthra",
+    "phone_number": "9981223344",
+    "incident_date": "2021-03-03T00:00:00.000Z",
+    "amount_involved": 11000,
+    "description": "Malicious overlay on banking site captured my credentials and drained funds."
+  },
+  {
+    "incident_id": 55,
+    "name": "Maya Sharma",
+    "phone_number": "9012337788",
+    "incident_date": "2022-06-06T00:00:00.000Z",
+    "amount_involved": 450,
+    "description": "Unrecognized small charges after payment details were saved on a shopping site."
+  },
+  {
+    "incident_id": 56,
+    "name": "Prakash Rao",
+    "phone_number": "9876123001",
+    "incident_date": "2019-03-15T00:00:00.000Z",
+    "amount_involved": 90000,
+    "description": "Impersonation scam convinced me to move funds for 'safe keeping' and they disappeared."
+  },
+  {
+    "incident_id": 57,
+    "name": "Sonal Deshmukh",
+    "phone_number": "9983334455",
+    "incident_date": "2020-08-08T00:00:00.000Z",
+    "amount_involved": 3600,
+    "description": "A pop-up asked to verify bank account and then small transactions were observed."
+  },
+  {
+    "incident_id": 58,
+    "name": "Imran Sheikh",
+    "phone_number": "9012001122",
+    "incident_date": "2023-12-12T00:00:00.000Z",
+    "amount_involved": 20000,
+    "description": "Fake investment portal withdrew my funds after I entered card details."
+  },
+  {
+    "incident_id": 59,
+    "name": "Farah Khan",
+    "phone_number": "9873345566",
+    "incident_date": "2021-10-10T00:00:00.000Z",
+    "amount_involved": 7300,
+    "description": "A malicious service charged my card while pretending to be a known merchant." 
+  },
+  {
+    "incident_id": 60,
+    "name": "Akash Zutshi",
+    "phone_number": "9981230099",
+    "incident_date": "2022-11-11T00:00:00.000Z",
+    "amount_involved": 12200,
+    "description": "Fake vendor asked to pay via UPI to complete order and disappeared after payment." 
+  },
+  {
+    "incident_id": 61,
+    "name": "Dipti Kaur",
+    "phone_number": "9015443322",
+    "incident_date": "2019-07-07T00:00:00.000Z",
+    "amount_involved": 4500,
+    "description": "Payment app requested OTP verification on an unknown prompt and debits happened."
+  },
+  {
+    "incident_id": 62,
+    "name": "Raman Kapoor",
+    "phone_number": "9878001122",
+    "incident_date": "2020-12-01T00:00:00.000Z",
+    "amount_involved": 3400,
+    "description": "Fake refund message asked for card details and used them to charge purchases."
+  },
+  {
+    "incident_id": 63,
+    "name": "Geeta Pillai",
+    "phone_number": "9984112233",
+    "incident_date": "2021-09-09T00:00:00.000Z",
+    "amount_involved": 2600,
+    "description": "Small subscription charge appeared after clicking on a social ad and entering card info." 
+  },
+  {
+    "incident_id": 64,
+    "name": "Nitin Sagar",
+    "phone_number": "9013401122",
+    "incident_date": "2023-05-05T00:00:00.000Z",
+    "amount_involved": 7900,
+    "description": "Fraudulent tech support tricked me into giving remote access; payments were moved."
+  },
+  {
+    "incident_id": 65,
+    "name": "Ridhima Soni",
+    "phone_number": "9870102233",
+    "incident_date": "2022-10-10T00:00:00.000Z",
+    "amount_involved": 15000,
+    "description": "Scammers cloned a merchant site and intercepted payment details."
+  },
+  {
+    "incident_id": 66,
+    "name": "Rajesh Verma",
+    "phone_number": "9988770011",
+    "incident_date": "2019-11-11T00:00:00.000Z",
+    "amount_involved": 8900,
+    "description": "Fake collection notice demanded immediate payment and I was defrauded."
+  },
+  {
+    "incident_id": 67,
+    "name": "Lata Kulkarni",
+    "phone_number": "9011009900",
+    "incident_date": "2020-06-06T00:00:00.000Z",
+    "amount_involved": 4800,
+    "description": "An app mimicked my bank's login UI and captured credentials."
+  },
+  {
+    "incident_id": 68,
+    "name": "Vijay Nair",
+    "phone_number": "9877732211",
+    "incident_date": "2021-02-20T00:00:00.000Z",
+    "amount_involved": 13200,
+    "description": "Fraudulent vendor requested payment to secure stock for an order that didn\"t exist."
+  },
+  {
+    "incident_id": 69,
+    "name": "Kriti Chawla",
+    "phone_number": "9982341100",
+    "incident_date": "2024-03-03T00:00:00.000Z",
+    "amount_involved": 3000,
+    "description": "Unauthorized small recurring charge appeared after signing up for a trial service." 
+  },
+  {
+    "incident_id": 70,
+    "name": "Samar Gupta",
+    "phone_number": "9011223345",
+    "incident_date": "2022-01-01T00:00:00.000Z",
+    "amount_involved": 21200,
+    "description": "Fake paperwork required payment for processing my application and funds were stolen."
+  },
+  {
+    "incident_id": 71,
+    "name": "Yasmin Farooqi",
+    "phone_number": "9877003344",
+    "incident_date": "2019-03-01T00:00:00.000Z",
+    "amount_involved": 4100,
+    "description": "Received phishing email claiming tax dues; shared details and lost money."
+  },
+  {
+    "incident_id": 72,
+    "name": "Hemant Bose",
+    "phone_number": "9982213344",
+    "incident_date": "2020-08-18T00:00:00.000Z",
+    "amount_involved": 6700,
+    "description": "A fake payment link was sent for an event; after paying, the event was bogus."
+  },
+  {
+    "incident_id": 73,
+    "name": "Jaya Menon",
+    "phone_number": "9014001122",
+    "incident_date": "2021-06-30T00:00:00.000Z",
+    "amount_involved": 1900,
+    "description": "Small debit from a travel booking site where my card was stored but not used by me." 
+  },
+  {
+    "incident_id": 74,
+    "name": "Chirag Bedi",
+    "phone_number": "9877770011",
+    "incident_date": "2023-07-07T00:00:00.000Z",
+    "amount_involved": 8400,
+    "description": "Convinced to transfer money for fake legal fees; I later discovered it was a scam." 
+  },
+  {
+    "incident_id": 75,
+    "name": "Hema Srinivasan",
+    "phone_number": "9980112233",
+    "incident_date": "2019-12-31T00:00:00.000Z",
+    "amount_involved": 5100,
+    "description": "An unknown site I shopped at stored card details and later had unauthorized charges."
+  },
+  {
+    "incident_id": 76,
+    "name": "Vikash Rawat",
+    "phone_number": "9012330099",
+    "incident_date": "2020-10-10T00:00:00.000Z",
+    "amount_involved": 27000,
+    "description": "Fake recovery service charged me to retrieve money and took more funds."
+  },
+  {
+    "incident_id": 77,
+    "name": "Seema Goyal",
+    "phone_number": "9871122334",
+    "incident_date": "2022-05-05T00:00:00.000Z",
+    "amount_involved": 7400,
+    "description": "Scam app requested bank login details and subsequent transactions occurred."
+  },
+  {
+    "incident_id": 78,
+    "name": "Aman Malhotra",
+    "phone_number": "9989007766",
+    "incident_date": "2021-08-08T00:00:00.000Z",
+    "amount_involved": 6400,
+    "description": "Fake auction site took payment and never delivered the item."
+  },
+  {
+    "incident_id": 79,
+    "name": "Rhea Dutta",
+    "phone_number": "9011002234",
+    "incident_date": "2023-04-04T00:00:00.000Z",
+    "amount_involved": 2500,
+    "description": "Unauthorized micro-transfer observed after sharing UPI for splitting a bill."
+  },
+  {
+    "incident_id": 80,
+    "name": "Nikhil Rao",
+    "phone_number": "9874005566",
+    "incident_date": "2019-05-05T00:00:00.000Z",
+    "amount_involved": 190000,
+    "description": "High-value fraudulent transfer after account takeover via phishing."
+  },
+  {
+    "incident_id": 81,
+    "name": "Pankaj Agarwal",
+    "phone_number": "9982114455",
+    "incident_date": "2020-02-20T00:00:00.000Z",
+    "amount_involved": 41000,
+    "description": "Invoice manipulation led to my company paying into a scammer account."
+  },
+  {
+    "incident_id": 82,
+    "name": "Ritika Gupta",
+    "phone_number": "9012336677",
+    "incident_date": "2021-03-03T00:00:00.000Z",
+    "amount_involved": 3400,
+    "description": "A fake portal prompted me to enter payment details claiming a government refund."
+  },
+  {
+    "incident_id": 83,
+    "name": "Milan Shah",
+    "phone_number": "9872123345",
+    "incident_date": "2022-09-22T00:00:00.000Z",
+    "amount_involved": 8700,
+    "description": "Money requested to unlock an account by fake support personnel."
+  },
+  {
+    "incident_id": 84,
+    "name": "Trisha Sen",
+    "phone_number": "9981003345",
+    "incident_date": "2019-01-01T00:00:00.000Z",
+    "amount_involved": 2400,
+    "description": "A trial service converted to a paid subscription without notice."
+  },
+  {
+    "incident_id": 85,
+    "name": "Apoorva Sharma",
+    "phone_number": "9013445566",
+    "incident_date": "2023-02-15T00:00:00.000Z",
+    "amount_involved": 15800,
+    "description": "Fake vendor asked for registration and then took payment without fulfilling order."
+  },
+  {
+    "incident_id": 86,
+    "name": "Kartik Saini",
+    "phone_number": "9877788990",
+    "incident_date": "2024-06-06T00:00:00.000Z",
+    "amount_involved": 6600,
+    "description": "SMS phishing led to giving away banking OTP and subsequent debits."
+  },
+  {
+    "incident_id": 87,
+    "name": "Brijesh Patel",
+    "phone_number": "9982113344",
+    "incident_date": "2020-07-07T00:00:00.000Z",
+    "amount_involved": 20200,
+    "description": "Transfer to a supposed supplier was found to be to a scammer."
+  },
+  {
+    "incident_id": 88,
+    "name": "Shivani Khanna",
+    "phone_number": "9012556677",
+    "incident_date": "2021-11-11T00:00:00.000Z",
+    "amount_involved": 3800,
+    "description": "Subscription fraud after entering card for a promotional offer." 
+  },
+  {
+    "incident_id": 89,
+    "name": "Anuj Mehra",
+    "phone_number": "9872003344",
+    "incident_date": "2022-06-06T00:00:00.000Z",
+    "amount_involved": 4700,
+    "description": "Fake escrow service requested release of funds and disappeared."
+  },
+  {
+    "incident_id": 90,
+    "name": "Rohini Deshpande",
+    "phone_number": "9983330099",
+    "incident_date": "2019-08-08T00:00:00.000Z",
+    "amount_involved": 9400,
+    "description": "False rental deposit request led to payment to fraudulent account."
+  },
+  {
+    "incident_id": 91,
+    "name": "Devansh Kapoor",
+    "phone_number": "9014443344",
+    "incident_date": "2020-04-04T00:00:00.000Z",
+    "amount_involved": 5500,
+    "description": "Phishing email claiming security issue asked for OTP and drained funds."
+  },
+  {
+    "incident_id": 92,
+    "name": "Ila Nair",
+    "phone_number": "9873334455",
+    "incident_date": "2021-05-05T00:00:00.000Z",
+    "amount_involved": 2100,
+    "description": "Small fraudulent charge after entering card for a free trial of a service."
+  },
+  {
+    "incident_id": 93,
+    "name": "Kunal Reddy",
+    "phone_number": "9981221100",
+    "incident_date": "2023-09-09T00:00:00.000Z",
+    "amount_involved": 75000,
+    "description": "Business account was tricked into paying a fake tax demand and funds were lost."
+  },
+  {
+    "incident_id": 94,
+    "name": "Sonia Roy",
+    "phone_number": "9012330098",
+    "incident_date": "2019-06-30T00:00:00.000Z",
+    "amount_involved": 6500,
+    "description": "A scammer impersonated a neighbor and asked for urgent money by UPI; it was fraud."
+  },
+  {
+    "incident_id": 95,
+    "name": "Rajan Mehta",
+    "phone_number": "9872110099",
+    "incident_date": "2020-01-15T00:00:00.000Z",
+    "amount_involved": 32000,
+    "description": "Scammers changed beneficiary details in vendor correspondence and funds were routed wrongly."
+  },
+  {
+    "incident_id": 96,
+    "name": "Nikita Sharma",
+    "phone_number": "9982117766",
+    "incident_date": "2022-12-01T00:00:00.000Z",
+    "amount_involved": 2700,
+    "description": "Unauthorized micro-transactions from a gaming site where card details were stored."
+  },
+  {
+    "incident_id": 97,
+    "name": "Shiv Kohli",
+    "phone_number": "9012445567",
+    "incident_date": "2021-07-07T00:00:00.000Z",
+    "amount_involved": 19000,
+    "description": "Fake maintenance call requested banking updates and used them to transfer funds."
+  },
+  {
+    "incident_id": 98,
+    "name": "Gayatri Rao",
+    "phone_number": "9874442233",
+    "incident_date": "2023-10-10T00:00:00.000Z",
+    "amount_involved": 4300,
+    "description": "Fraudulent donation link collected money and vanished." 
+  },
+  {
+    "incident_id": 99,
+    "name": "Amitabh Sinha",
+    "phone_number": "9984110099",
+    "incident_date": "2024-02-02T00:00:00.000Z",
+    "amount_involved": 8700,
+    "description": "Fake rent collection notice led to payment to a fraudulent account."
+  },
+  {
+    "incident_id": 100,
+    "name": "Ritika Nair",
+    "phone_number": "9011332244",
+    "incident_date": "2022-11-11T00:00:00.000Z",
+    "amount_involved": 7200,
+    "description": "Phishing SMS requested a code and my account was accessed for unauthorized payments." 
+  }
+]

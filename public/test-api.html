@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prevention API Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+        .header {
+            border-bottom: 2px solid #334155;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        .test-section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        button:disabled {
+            background: #64748b;
+            cursor: not-allowed;
+        }
+        .loading {
+            color: #60a5fa;
+            font-style: italic;
+        }
+        .success {
+            color: #22c55e;
+            margin-top: 10px;
+        }
+        .error {
+            color: #ef4444;
+            margin-top: 10px;
+        }
+        .response {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 15px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .metric-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            padding: 15px;
+        }
+        .metric-label {
+            font-size: 12px;
+            color: #94a3b8;
+            text-transform: uppercase;
+        }
+        .metric-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #60a5fa;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔒 Prevention API Proxy Test</h1>
+        <p>Testing the vite dev server proxy to backend API on port 5000</p>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 1: Phishing Scam (Medium Risk)</h2>
+        <button onclick="testPhishing()">Run Test</button>
+        <div id="phishing-status"></div>
+        <div id="phishing-response" class="response" style="display:none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 2: Ransomware Attack (High Risk)</h2>
+        <button onclick="testRansomware()">Run Test</button>
+        <div id="ransomware-status"></div>
+        <div id="ransomware-response" class="response" style="display:none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 3: Identity Theft (High Risk)</h2>
+        <button onclick="testIdentityTheft()">Run Test</button>
+        <div id="theft-status"></div>
+        <div id="theft-response" class="response" style="display:none;"></div>
+    </div>
+
+    <script>
+        async function runTest(name, data, statusId, responseId) {
+            const statusDiv = document.getElementById(statusId);
+            const responseDiv = document.getElementById(responseId);
+            
+            statusDiv.innerHTML = '<span class="loading">⏳ Testing...</span>';
+            responseDiv.style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/prevention/generate-recommendations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                console.log(`[${name}] Status:`, response.status);
+                console.log(`[${name}] Headers:`, response.headers);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+
+                const result = await response.json();
+                
+                // Prepare response display
+                responseDiv.textContent = JSON.stringify(result, null, 2);
+                responseDiv.style.display = 'block';
+
+                // Show metrics
+                statusDiv.innerHTML = `
+                    <div class="success">✅ Success!</div>
+                    <div class="metrics">
+                        <div class="metric-card">
+                            <div class="metric-label">Status</div>
+                            <div class="metric-value">${response.status}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Risk Score</div>
+                            <div class="metric-value">${result.risk_score}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Risk Level</div>
+                            <div class="metric-value">${result.risk_level}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Priority Actions</div>
+                            <div class="metric-value">${result.summary?.immediate_priority?.length || 0}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Timeline Steps</div>
+                            <div class="metric-value">${Object.keys(result.ai_recommendations?.personalized_steps || {}).length}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Knowledge Base</div>
+                            <div class="metric-value">${result.knowledge_base ? '✓' : '✗'}</div>
+                        </div>
+                    </div>
+                `;
+                
+                console.log(`[${name}] Full response:`, result);
+            } catch (error) {
+                console.error(`[${name}] Error:`, error);
+                statusDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                responseDiv.textContent = error.stack;
+                responseDiv.style.display = 'block';
+            }
+        }
+
+        function testPhishing() {
+            runTest('Phishing Scam', {
+                attack_type: 'Phishing Scam',
+                risk_level: 'Medium',
+                risk_score: 65,
+                evidence_summary: 'Received suspicious email asking to verify bank credentials',
+                amount_involved: 0,
+                location: 'India',
+                user_role: 'individual'
+            }, 'phishing-status', 'phishing-response');
+        }
+
+        function testRansomware() {
+            runTest('Ransomware Attack', {
+                attack_type: 'Ransomware Attack',
+                risk_level: 'High',
+                risk_score: 85,
+                evidence_summary: 'Files encrypted and ransom note detected',
+                amount_involved: 50000,
+                location: 'India',
+                user_role: 'individual'
+            }, 'ransomware-status', 'ransomware-response');
+        }
+
+        function testIdentityTheft() {
+            runTest('Identity Theft', {
+                attack_type: 'Identity Theft',
+                risk_level: 'High',
+                risk_score: 78,
+                evidence_summary: 'Unauthorized accounts opened in my name',
+                amount_involved: 25000,
+                location: 'India',
+                user_role: 'individual'
+            }, 'theft-status', 'theft-response');
+        }
+    </script>
+</body>
+</html>
