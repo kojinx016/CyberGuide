@@ -48,6 +48,11 @@ class RiskClassifier {
     'API Abuse': 0.77,                   // Unauthorized API access
     'Account Takeover': 0.76,            // Compromised user account
     'Brute Force Attack': 0.75,          // Password guessing
+    'Social Engineering': 0.74,          // Human manipulation leading to compromise
+    'Network Attack': 0.73,              // Interception or infrastructure attack
+    'OTP Scam': 0.72,                    // OTP-based financial/social fraud
+    'Investment Scam': 0.69,             // Fake investment schemes
+    'E-commerce Fraud': 0.67,            // Purchase and merchant fraud
     
     // Medium-High Severity (0.65-0.74)
     'Cryptojacking': 0.74,               // Unauthorized cryptocurrency mining
@@ -111,6 +116,12 @@ class RiskClassifier {
     'Identity Theft': ['identity theft', 'identity fraud', 'stolen identity', 'ssn', 'personal information', 'credit card in my name', 'my name', 'opened account', 'fraudulent accounts'],
     'Credential Stuffing': ['credential stuffing', 'leaked credentials', 'password list', 'credential reuse'],
     'Malware Infection': ['malware', 'virus', 'infected', 'infection', 'payload', 'malicious code', 'slow', 'pop-ups', 'popup', 'slowdown', 'sluggish', 'stuck'],
+    'Social Engineering': ['social engineering', 'fake support', 'screen sharing', 'impersonation', 'tricked', 'manipulated', 'convinced'],
+    'Account Takeover': ['account takeover', 'lost access', 'account locked', 'instagram login', 'credentials stolen', 'compromised account'],
+    'Network Attack': ['public wifi', 'network attack', 'intercepted', 'man in the middle', 'mitm', 'packet sniffing'],
+    'E-commerce Fraud': ['fake courier', 'fake shopping site', 'order scam', 'merchant fraud', 'e-commerce fraud', 'delivery scam'],
+    'Investment Scam': ['investment scam', 'fake investment', 'trading app', 'crypto investment', 'withdraw funds', 'ponzi'],
+    'OTP Scam': ['otp scam', 'shared otp', 'one time password', 'verification code', 'bank otp', 'told otp'],
     'Spyware': ['spyware', 'surveillance', 'monitoring', 'keylogger', 'tracking'],
     'Rootkit': ['rootkit', 'kernel', 'system level', 'hidden'],
     'Botnet Attack': ['botnet', 'bot', 'zombie', 'compromised device', 'controller'],

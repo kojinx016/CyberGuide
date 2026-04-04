@@ -13,8 +13,10 @@ const calculateComprehensiveRisk = async (incident, evidence) => {
   try {
     // Get evidence summary if available
     let evidenceSummary = '';
+    let evidencePresent = false;
     if (evidence) {
       evidenceSummary = evidence.analysis_summary || '';
+      evidencePresent = Boolean(evidence.content || evidence.path || evidence.transaction_id || evidence.suspicious_phone_number || evidence.suspicious_url);
     }
 
     // Use attack type as-is - RiskClassifier handles all 50+ attack types
@@ -31,7 +33,7 @@ const calculateComprehensiveRisk = async (incident, evidence) => {
     const riskData = {
       attackType: attackType,
       amountInvolved: incident.amount_involved || 0,
-      evidencePresent: !!(evidence && evidence.screenshots && evidence.screenshots.length > 0),
+      evidencePresent,
       evidenceSummary: evidenceSummary,
       classificationConfidence: incident.classification_confidence || 0
     };
@@ -102,7 +104,10 @@ router.post('/', async (req, res, next) => {
 
     // Update incident with risk scores and level
     if (mongoose.connection && mongoose.connection.readyState === 1) {
+      incident.crime_type = riskAssessment.attackType;
       incident.risk_score = riskAssessment.riskScore;
+      incident.final_risk_score = riskAssessment.riskScore;
+      incident.final_risk_level = riskAssessment.riskLevel;
       incident.evidence_status = riskAssessment.evidencePresent ? 'complete' : 'incomplete';
       await incident.save();
 
@@ -111,7 +116,7 @@ router.post('/', async (req, res, next) => {
       if (!riskRecord) {
         riskRecord = new RiskAssessment({
           incident_id: Number(incident_id),
-          crime_type: incident.crime_type,
+          crime_type: riskAssessment.attackType,
           risk_level: riskAssessment.riskLevel,
           risk_score: riskAssessment.riskScore,
           attack_severity: parseFloat(riskAssessment.factors.attackSeverity),
@@ -123,6 +128,7 @@ router.post('/', async (req, res, next) => {
           recommendations: riskAssessment.recommendations
         });
       } else {
+        riskRecord.crime_type = riskAssessment.attackType;
         riskRecord.risk_level = riskAssessment.riskLevel;
         riskRecord.risk_score = riskAssessment.riskScore;
         riskRecord.attack_severity = parseFloat(riskAssessment.factors.attackSeverity);
@@ -146,6 +152,7 @@ router.post('/', async (req, res, next) => {
     res.json({
       incident_id,
       crime_type: incident.crime_type,
+      attack_type: riskAssessment.attackType,
       classification_confidence: incident.classification_confidence,
       amount_involved: incident.amount_involved,
       evidence_present: riskAssessment.evidencePresent,
@@ -194,6 +201,7 @@ router.get('/:incidentId', async (req, res, next) => {
     res.json({
       incident_id: incident.incident_id,
       crime_type: incident.crime_type,
+      attack_type: riskAssessment.attackType,
       classification_confidence: incident.classification_confidence,
       amount_involved: incident.amount_involved,
       evidence_present: riskAssessment.evidencePresent,

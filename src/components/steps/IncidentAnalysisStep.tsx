@@ -36,10 +36,11 @@ export function IncidentAnalysisStep({ analysisData, riskAssessmentData, userRol
   const { category, riskLevel, evidenceComplete, confidence } = analysisData;
 
   // Use risk assessment data if available, otherwise fall back to analysis data
-  const finalRiskLevel = riskAssessmentData?.final_risk_level?.toLowerCase() as "low" | "medium" | "high" || riskLevel;
-  const finalRiskScore = riskAssessmentData?.final_risk_score || 50;
-  const classificationConfidence = riskAssessmentData?.classification_confidence || confidence;
-  const attackType = riskAssessmentData?.attack_type || category;
+  const normalizedRiskLevel = riskAssessmentData?.final_risk_level?.toLowerCase() as "low" | "medium" | "high" | undefined;
+  const finalRiskLevel = normalizedRiskLevel ?? riskLevel;
+  const finalRiskScore = riskAssessmentData?.final_risk_score ?? 50;
+  const classificationConfidence = riskAssessmentData?.classification_confidence ?? confidence;
+  const attackType = riskAssessmentData?.attack_type ?? category;
 
   const riskConfig = {
     low: {

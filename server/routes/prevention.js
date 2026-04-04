@@ -6,6 +6,151 @@ const { PREVENTION_KNOWLEDGE } = require('../models/PreventionKnowledge');
 const RiskClassifier = require('../models/RiskClassifier');
 const DynamicRAG = require('../models/DynamicRAG');
 
+const GROQ_CHAT_COMPLETIONS_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_TEXT_MODELS = [
+  'llama-3.3-70b-versatile',
+  'qwen/qwen3-32b',
+  'openai/gpt-oss-20b',
+];
+
+const parseJsonObject = (rawText) => {
+  const normalized = String(rawText || '').trim();
+  if (!normalized) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(normalized);
+  } catch (error) {
+    const match = normalized.match(/\{[\s\S]*\}/);
+    if (!match) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(match[0]);
+    } catch (nestedError) {
+      return null;
+    }
+  }
+};
+
+const callGroqText = async ({ promptText, maxCompletionTokens = 1500, temperature = 0.3 }) => {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    throw new Error('GROQ_API_KEY is not configured');
+  }
+
+  let lastError = null;
+
+  for (const modelName of GROQ_TEXT_MODELS) {
+    try {
+      const response = await axios.post(
+        GROQ_CHAT_COMPLETIONS_URL,
+        {
+          model: modelName,
+          messages: [{ role: 'user', content: promptText }],
+          max_completion_tokens: maxCompletionTokens,
+          temperature,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      return response.data?.choices?.[0]?.message?.content || '';
+    } catch (error) {
+      lastError = error;
+      const statusCode = error?.response?.status;
+      if (statusCode === 400 || statusCode === 404) {
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  throw lastError || new Error('No Groq text model endpoint was available');
+};
+
+const buildFallbackSuccessIndicators = ({ riskScore, attackType, evidenceSummary }) => {
+  const indicators = [
+    'All exposed passwords and access tokens have been reset.',
+    'Multi-factor authentication is enabled on affected accounts.',
+    'No new unauthorized activity is visible in monitored systems or accounts.',
+  ];
+
+  if ((Number(riskScore) || 0) >= 70) {
+    indicators.push(`A documented recovery and monitoring plan is active for ${attackType}.`);
+  }
+
+  if (String(evidenceSummary || '').trim()) {
+    indicators.push('Evidence has been preserved and attached to the incident report.');
+  }
+
+  return indicators;
+};
+
+const buildLegacyRecommendationShape = ({
+  attackType,
+  riskScore,
+  dynamicRagRecommendations,
+  aiAugmentation,
+}) => {
+  const immediateSteps = dynamicRagRecommendations?.immediate_response?.steps || [];
+  const recoverySteps = dynamicRagRecommendations?.short_term_recovery?.steps || [];
+  const hardeningSteps = dynamicRagRecommendations?.medium_term_hardening?.steps || [];
+  const preventionSteps = dynamicRagRecommendations?.long_term_prevention?.steps || [];
+  const reportingGuidance = dynamicRagRecommendations?.reporting_guidance || [];
+  const localResources = Array.isArray(aiAugmentation?.local_resources) ? aiAugmentation.local_resources : [];
+
+  return {
+    summary: {
+      immediate_priority: immediateSteps,
+      success_indicators: Array.isArray(aiAugmentation?.success_criteria) && aiAugmentation.success_criteria.length > 0
+        ? aiAugmentation.success_criteria
+        : buildFallbackSuccessIndicators({
+            riskScore,
+            attackType,
+            evidenceSummary: dynamicRagRecommendations?.impact_assessment?.summary,
+          }),
+    },
+    ai_recommendations: {
+      personalized_steps: {
+        today: immediateSteps,
+        this_week: recoverySteps,
+        this_month: hardeningSteps,
+        ongoing: preventionSteps,
+      },
+      recovery_timeline: aiAugmentation?.timeline_estimate
+        || [
+          dynamicRagRecommendations?.immediate_response?.timeline,
+          dynamicRagRecommendations?.short_term_recovery?.timeline,
+          dynamicRagRecommendations?.medium_term_hardening?.timeline,
+          dynamicRagRecommendations?.long_term_prevention?.timeline,
+        ].filter(Boolean).join(' | '),
+      warning_signs: Array.isArray(aiAugmentation?.avoid_common_mistakes) ? aiAugmentation.avoid_common_mistakes : [],
+      professional_help: {
+        when_to_seek: reportingGuidance.length > 0
+          ? 'Seek professional help if you cannot contain the incident quickly or if regulated, financial, or identity impact is involved.'
+          : '',
+        contact_info: {
+          cyber_crime_authority: localResources[0] || reportingGuidance.find((item) => /cyber|police|i4c|law enforcement/i.test(item)) || '',
+          financial_fraud: localResources[1] || reportingGuidance.find((item) => /bank|financial|credit/i.test(item)) || '',
+          cyber_counselor: localResources[2] || '',
+        },
+      },
+    },
+    knowledge_base: {
+      immediate_steps: immediateSteps,
+      recovery_steps: recoverySteps,
+      prevention_steps: [...hardeningSteps, ...preventionSteps],
+    },
+  };
+};
+
 /**
  * POST /api/prevention/dynamic-recommendations
  * Generate comprehensive recommendations using DynamicRAG model
@@ -167,9 +312,9 @@ router.post('/integrated-analysis', async (req, res, next) => {
 
 /**
  * POST /api/prevention/generate-recommendations
- * Generate comprehensive personalized recommendations using DynamicRAG + Gemini AI
+ * Generate comprehensive personalized recommendations using DynamicRAG + Groq AI
  * Primary: DynamicRAG model for all 63+ RiskClassifier attack types
- * Optional: Gemini AI for personalization and local context
+ * Optional: Groq AI for personalization and local context
  * 
  * Request body:
  * {
@@ -196,8 +341,12 @@ router.post('/generate-recommendations', async (req, res, next) => {
       user_role = 'individual' // individual, small_business, enterprise
     } = req.body;
 
+    const normalizedAttackType = RiskClassifier.ATTACK_TYPE_SEVERITY[attack_type]
+      ? attack_type
+      : 'Unknown Attack';
+
     console.log('[Generate Recommendations] Request received:', {
-      attack_type,
+      attack_type: normalizedAttackType,
       risk_level,
       risk_score,
       user_role,
@@ -210,7 +359,7 @@ router.post('/generate-recommendations', async (req, res, next) => {
     let dynamicRagRecommendations = {};
     try {
       dynamicRagRecommendations = DynamicRAG.generateComprehensiveRAG({
-        attack_type,
+        attack_type: normalizedAttackType,
         risk_score: Math.round(risk_score),
         risk_level,
         evidence_summary,
@@ -223,25 +372,45 @@ router.post('/generate-recommendations', async (req, res, next) => {
       console.error('[DynamicRAG] Error:', ragErr.message);
       // Fallback: Use RiskClassifier directly
       console.log('[Fallback] Using RiskClassifier recommendations');
-      const riskRecs = RiskClassifier.getRecommendations(attack_type, risk_score);
+      const riskRecs = RiskClassifier.getRecommendations(normalizedAttackType, risk_score);
       dynamicRagRecommendations = {
-        attack_type,
-        severity_level: RiskClassifier.ATTACK_TYPE_SEVERITY[attack_type] || 'Unknown',
-        immediate_response: riskRecs.slice(0, 3),
-        short_term_recovery: riskRecs.slice(3, 6),
-        medium_term_hardening: riskRecs.slice(6, 9),
-        long_term_prevention: riskRecs.slice(9, 12),
+        attack_type: normalizedAttackType,
+        severity_level: RiskClassifier.ATTACK_TYPE_SEVERITY[normalizedAttackType] || 'Unknown',
+        immediate_response: { steps: riskRecs.slice(0, 3), timeline: 'URGENT - Next 24 hours' },
+        short_term_recovery: { steps: riskRecs.slice(3, 6), timeline: 'This week' },
+        medium_term_hardening: { steps: riskRecs.slice(6, 9), timeline: 'Next month' },
+        long_term_prevention: { steps: riskRecs.slice(9, 12), timeline: 'Continuous improvement' },
         impact_assessment: { confidence: 'Medium' }
       };
     }
 
-    // Step 2: Optional: Augment with Gemini AI for personalization
-    const apiKey = process.env.GOOGLE_API_KEY;
+    if (dynamicRagRecommendations?.error) {
+      const riskRecs = RiskClassifier.getRecommendations(normalizedAttackType, risk_score);
+      dynamicRagRecommendations = {
+        attack_type: normalizedAttackType,
+        immediate_response: { steps: riskRecs.slice(0, 3), timeline: 'URGENT - Next 24 hours' },
+        short_term_recovery: { steps: riskRecs.slice(3, 6), timeline: 'This week' },
+        medium_term_hardening: { steps: riskRecs.slice(6, 9), timeline: 'Next month' },
+        long_term_prevention: { steps: riskRecs.slice(9, 12), timeline: 'Continuous improvement' },
+        impact_assessment: { summary: 'Fallback recommendations were used because the RAG model could not classify the attack in detail.' },
+        reporting_guidance: ['Document all incident details and preserve evidence.'],
+        user_guidance: { role: user_role, location, context: [] },
+        all_steps: {
+          immediate: riskRecs.slice(0, 3),
+          recovery: riskRecs.slice(3, 6),
+          prevention: riskRecs.slice(6, 12),
+          reporting: ['Document all incident details and preserve evidence.'],
+        },
+      };
+    }
+
+    // Step 2: Optional: Augment with Groq for personalization
+    const apiKey = process.env.GROQ_API_KEY;
     let aiAugmentation = null;
     let aiSuccess = false;
 
     if (apiKey) {
-      console.log('[Gemini AI] GOOGLE_API_KEY found, attempting personalization...');
+      console.log('[Groq AI] GROQ_API_KEY found, attempting personalization...');
       try {
         const promptText = `You are a cybersecurity expert providing personalized guidance. 
 Based on this incident profile, provide locally-relevant resources and personalized advice:
@@ -264,36 +433,28 @@ TASK: Provide ONLY these specific items as JSON:
 
 Output ONLY valid JSON, no other text.`;
 
-        const genUrl = `https://generativelanguage.googleapis.com/v1/models/gemini-pro:generateContent?key=${apiKey}`;
-        const genResp = await axios.post(genUrl, {
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: 1500,
-            topP: 0.9,
-            topK: 40
-          }
+        const aiResponse = await callGroqText({
+          promptText,
+          maxCompletionTokens: 1500,
+          temperature: 0.3,
         });
+        aiAugmentation = parseJsonObject(aiResponse);
 
-        const aiResponse = genResp.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
-
-        if (jsonMatch) {
-          aiAugmentation = JSON.parse(jsonMatch[0]);
+        if (aiAugmentation) {
           aiSuccess = true;
-          console.log('[Gemini AI] ✅ Personalization augmentation successful');
+          console.log('[Groq AI] ✅ Personalization augmentation successful');
         }
       } catch (aiErr) {
-        console.warn('[Gemini AI] Augmentation failed, using DynamicRAG only:', aiErr.message);
+        console.warn('[Groq AI] Augmentation failed, using DynamicRAG only:', aiErr.message);
         aiSuccess = false;
       }
     } else {
-      console.log('[Gemini AI] API key not configured, using DynamicRAG only');
+      console.log('[Groq AI] API key not configured, using DynamicRAG only');
     }
 
     // Step 3: Combine DynamicRAG + optional AI augmentation
     const finalRecommendations = {
-      attack_type,
+      attack_type: normalizedAttackType,
       risk_level,
       risk_score: Math.round(risk_score),
       generated_at: new Date().toISOString(),
@@ -325,6 +486,16 @@ Output ONLY valid JSON, no other text.`;
       finalRecommendations.prevention_plan.role_specific = aiAugmentation.role_specific_advice;
       finalRecommendations.prevention_plan.quick_wins = aiAugmentation.quick_wins;
     }
+
+    Object.assign(
+      finalRecommendations,
+      buildLegacyRecommendationShape({
+        attackType: normalizedAttackType,
+        riskScore: Math.round(risk_score),
+        dynamicRagRecommendations,
+        aiAugmentation,
+      })
+    );
 
     console.log('[Generate Recommendations] ✅ Complete - returning combined recommendations');
     res.json(finalRecommendations);
@@ -486,8 +657,8 @@ router.post('/detailed-guide', async (req, res, next) => {
       user_role
     });
 
-    // Optionally enhance with Gemini AI
-    const apiKey = process.env.GOOGLE_API_KEY;
+    // Optionally enhance with Groq AI
+    const apiKey = process.env.GROQ_API_KEY;
     let aiEnhancement = null;
 
     if (apiKey) {
@@ -508,16 +679,11 @@ Create a markdown guide that:
 
 Make it compassionate and actionable.`;
 
-        const genUrl = `https://generativelanguage.googleapis.com/v1/models/gemini-pro:generateContent?key=${apiKey}`;
-        const genResp = await axios.post(genUrl, {
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: {
-            temperature: 0.5,
-            maxOutputTokens: 3000
-          }
+        aiEnhancement = await callGroqText({
+          promptText,
+          maxCompletionTokens: 3000,
+          temperature: 0.5,
         });
-
-        aiEnhancement = genResp.data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
       } catch (aiErr) {
         console.warn('[Detailed Guide] AI enhancement failed:', aiErr.message);
       }

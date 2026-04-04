@@ -1,2 +1,5 @@
 .env
 node_modules
+__pycache__/
+models/ml_model/*.joblib
+models/ml_model/model_metadata.json

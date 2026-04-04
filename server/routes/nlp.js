@@ -1,85 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const fs = require('fs');
-const path = require('path');
-const AttackTypeClassifier = require('../models/AttackTypeClassifier');
 const RiskClassifier = require('../models/RiskClassifier');
+const { classifyDescriptionWithPython, getPythonCommand } = require('../services/pythonAttackClassifier');
+const { normalizeAttackType } = require('../constants/attackTypes');
 
-// Enhanced NLP-based attack classification
-// Uses RiskClassifier ML model with intelligent keyword-based fallback
-// Supports 50+ attack vectors with comprehensive classification
-
-// Initialize classifier
-let classifier = new AttackTypeClassifier();
-let classifierInitialized = false;
-
-// Initialize classifier with training data
-const initializeClassifier = () => {
-  try {
-    // Try to load training data from incidents
-    const incidentsPath = path.join(__dirname, '../data/incidents.json');
-    const cyberIncidentsPath = path.join(__dirname, '../../cyber_incidents.json');
-    
-    let trainingData = [];
-    
-    // Try to load from incidents.json
-    if (fs.existsSync(incidentsPath)) {
-      try {
-        const incidents = JSON.parse(fs.readFileSync(incidentsPath, 'utf8'));
-        trainingData = trainingData.concat(incidents);
-        console.log(`[Classifier] Loaded ${incidents.length} incidents from incidents.json`);
-      } catch (e) {
-        console.warn('[Classifier] Failed to load incidents.json:', e.message);
-      }
-    }
-    
-    // Try to load from cyber_incidents.json if available
-    if (fs.existsSync(cyberIncidentsPath)) {
-      try {
-        const cyberIncidents = JSON.parse(fs.readFileSync(cyberIncidentsPath, 'utf8'));
-        // Add default crime_type if missing
-        const enriched = cyberIncidents.map(inc => ({
-          ...inc,
-          crime_type: inc.crime_type || guessInitialCrimeType(inc.description)
-        }));
-        trainingData = trainingData.concat(enriched);
-        console.log(`[Classifier] Loaded ${cyberIncidents.length} incidents from cyber_incidents.json`);
-      } catch (e) {
-        console.warn('[Classifier] Failed to load cyber_incidents.json:', e.message);
-      }
-    }
-    
-    if (trainingData.length > 0) {
-      classifier.train(trainingData);
-      classifierInitialized = true;
-      console.log(`[Classifier] ✅ ML Model trained on ${trainingData.length} total incidents`);
-    } else {
-      console.warn('[Classifier] ⚠️ No training data available - using keyword matching only');
-    }
-  } catch (err) {
-    console.error('[Classifier] Initialization error:', err.message);
-    console.log('[Classifier] Will use keyword matching as fallback');
-  }
-};
-
-// Guess crime type from description for incomplete data
-const guessInitialCrimeType = (description) => {
-  if (!description) return 'Unknown Attack';
-  const lower = description.toLowerCase();
-  
-  if (lower.includes('encrypt') || lower.includes('ransom') || lower.includes('locked')) return 'Ransomware Attack';
-  if (lower.includes('email') || lower.includes('link') || lower.includes('phish')) return 'Phishing Scam';
-  if (lower.includes('fraud') || lower.includes('scam') || lower.includes('money')) return 'Online Fraud';
-  if (lower.includes('identity') || lower.includes('stolen')) return 'Identity Theft';
-  if (lower.includes('harass') || lower.includes('threat') || lower.includes('abuse')) return 'Cyber Harassment';
-  if (lower.includes('malware') || lower.includes('virus')) return 'Malware Infection';
-  if (lower.includes('ddos') || lower.includes('down') || lower.includes('offline')) return 'DDoS Attack';
-  
-  return 'Unknown Attack';
-};
-
-// Initialize on module load
-initializeClassifier();
+const MIN_PYTHON_CONFIDENCE = 35;
+const MIN_PROBABLE_PYTHON_CONFIDENCE = 15;
 
 const ATTACK_PATTERNS = {
   'Phishing Scam': {
@@ -249,63 +175,108 @@ const ATTACK_PATTERNS = {
  * 2. Fallback: Keyword pattern matching (explicit rule-based)
  * 3. Hybrid: Combine both for robustness
  */
-const classifyAttack = (description) => {
+const classifyAttack = async (description) => {
   const lowerDesc = description.toLowerCase();
   const words = lowerDesc.split(/\s+/);
+  const vaguenessCheck = checkVagueness(lowerDesc, words);
   
-  // Check if description meets minimum quality
-  if (words.length < 3) {
+  if (vaguenessCheck.is_vague) {
     return {
       attack_type: 'Unknown Attack',
       confidence: 0,
       keywords_found: [],
       match_percentage: 0,
       is_vague: true,
-      quality_score: 10,
-      reason: 'Description is too short. Please provide more details about what happened.',
+      quality_score: vaguenessCheck.quality_score,
+      reason: vaguenessCheck.reason,
       method: 'validation'
     };
   }
 
-  // Use RiskClassifier's intelligent classification
-  // It automatically identifies the attack type from evidence
-  const classificationResult = RiskClassifier.classifyAttackType(description, '');
-  
-  console.log('[NLP] RiskClassifier result:', {
-    attackType: classificationResult.attackType,
-    confidence: classificationResult.confidence,
-    keywordMatch: classificationResult.keywordMatchConfidence
-  });
+  try {
+    const pythonResult = await classifyDescriptionWithPython(description);
+    const normalizedAttackType = normalizeAttackType(pythonResult.label);
+    const pythonConfidence = Math.round(Number(pythonResult.confidence) || 0);
+    const normalizedTopPredictions = Array.isArray(pythonResult.top_predictions)
+      ? pythonResult.top_predictions.map((prediction) => ({
+          ...prediction,
+          attack_type: normalizeAttackType(prediction.label),
+        }))
+      : [];
 
-  // Check if classification is unknown or vague
-  if (classificationResult.attackType === 'Unknown Attack' || classificationResult.confidence < 20) {
+    if (normalizedAttackType !== 'Unknown Attack' && pythonConfidence >= MIN_PYTHON_CONFIDENCE) {
+      return {
+        attack_type: normalizedAttackType,
+        raw_model_label: pythonResult.label,
+        confidence: pythonConfidence,
+        keywords_found: getKeywordsForType(normalizedAttackType, lowerDesc),
+        match_percentage: pythonConfidence,
+        is_vague: false,
+        quality_score: Math.max(vaguenessCheck.quality_score, pythonConfidence),
+        pattern_matches: 0,
+        method: 'python-naive-bayes',
+        top_predictions: normalizedTopPredictions,
+      };
+    }
+
+    if (normalizedAttackType !== 'Unknown Attack' && pythonConfidence >= MIN_PROBABLE_PYTHON_CONFIDENCE) {
+      return {
+        attack_type: normalizedAttackType,
+        raw_model_label: pythonResult.label,
+        confidence: pythonConfidence,
+        keywords_found: getKeywordsForType(normalizedAttackType, lowerDesc),
+        match_percentage: pythonConfidence,
+        is_vague: false,
+        quality_score: Math.max(vaguenessCheck.quality_score, pythonConfidence),
+        pattern_matches: 0,
+        method: 'python-naive-bayes-probable',
+        top_predictions: normalizedTopPredictions,
+        note: 'Low-confidence model prediction surfaced as probable crime type.',
+      };
+    }
+
+    console.warn(`[NLP] Python classifier confidence ${pythonConfidence}% is below threshold ${MIN_PYTHON_CONFIDENCE}%. Using fallback logic.`);
+  } catch (error) {
+    console.warn('[NLP] Python classifier failed, using JS fallback:', error.message);
+  }
+
+  const keywordClassification = classifyByKeywords(lowerDesc);
+
+  if (keywordClassification.attack_type !== 'Unknown Attack') {
+    return {
+      ...keywordClassification,
+      is_vague: false,
+      quality_score: Math.max(vaguenessCheck.quality_score, keywordClassification.confidence),
+      method: 'keyword-fallback',
+    };
+  }
+
+  const classificationResult = RiskClassifier.classifyAttackType(description, '');
+
+  if (classificationResult.attackType === 'Unknown Attack' || classificationResult.confidence < 12) {
     return {
       attack_type: 'Unknown Attack',
       confidence: 0,
       keywords_found: [],
       match_percentage: 0,
       is_vague: true,
-      quality_score: 40,
+      quality_score: vaguenessCheck.quality_score,
       reason: 'Description does not clearly match known attack patterns. Please try again with more specific details.',
       suggestion: 'Try describing: What happened? How did you discover it? What was affected?',
-      method: 'classifier'
+      method: 'fallback-unknown'
     };
   }
 
-  // Successful classification
-  // Get keywords found for this attack type
-  const keywordMatches = RiskClassifier.getKeywordMatchConfidence(description, classificationResult.attackType);
-  
   return {
     attack_type: classificationResult.attackType,
     confidence: classificationResult.confidence,
     keywords_found: [],
     match_percentage: classificationResult.confidence,
     is_vague: false,
-    quality_score: Math.min(100, Math.round(classificationResult.confidence)),
+    quality_score: Math.max(vaguenessCheck.quality_score, Math.round(classificationResult.confidence)),
     pattern_matches: 0,
-    method: 'riskclassifier',
-    keywordBonus: keywordMatches
+    method: 'riskclassifier-fallback',
+    keywordBonus: RiskClassifier.getKeywordMatchConfidence(description, classificationResult.attackType)
   };
 };
 
@@ -478,9 +449,9 @@ router.post('/classify', async (req, res, next) => {
     }
 
     console.log('[NLP] Starting classification...');
-    console.log('[NLP] Classifier ready:', classifierInitialized);
+    console.log('[NLP] Python command:', getPythonCommand());
 
-    const classification = classifyAttack(description);
+    const classification = await classifyAttack(description);
     
     console.log('[NLP] Classification result:', {
       type: classification.attack_type,
@@ -513,6 +484,7 @@ router.post('/classify', async (req, res, next) => {
     // Return successful classification
     const result = {
       attack_type: classification.attack_type,
+      raw_model_label: classification.raw_model_label,
       confidence: classification.confidence,
       classification_confidence: classification.confidence,
       keywords_found: classification.keywords_found,
@@ -521,7 +493,8 @@ router.post('/classify', async (req, res, next) => {
       is_unknown: false,
       pattern_matches: classification.pattern_matches || 0,
       method: classification.method,
-      note: `Classification using ${classification.method}. Risk assessment will consider additional factors.`
+      top_predictions: classification.top_predictions || [],
+      note: classification.note || `Classification using ${classification.method}. Risk assessment will consider additional factors.`
     };
 
     console.log('[NLP] ✅ Attack classified:', result.attack_type, `(${classification.method})`);
@@ -542,10 +515,10 @@ router.post('/analyze-multiple', async (req, res, next) => {
       return res.status(400).json({ error: 'Descriptions must be an array' });
     }
 
-    const results = descriptions.map(desc => ({
+    const results = await Promise.all(descriptions.map(async (desc) => ({
       description: desc,
-      ...classifyAttack(desc)
-    }));
+      ...(await classifyAttack(desc))
+    })));
 
     console.log(`[NLP] Analyzed ${results.length} descriptions`);
     res.json(results);
@@ -558,19 +531,19 @@ router.post('/analyze-multiple', async (req, res, next) => {
 
 // GET /api/nlp/status - Get classifier status and model information
 router.get('/status', (req, res) => {
-  const stats = classifier.getStats();
-  
   res.json({
-    classifierReady: classifierInitialized,
-    modelDetails: stats,
+    classifierReady: true,
+    modelDetails: {
+      type: 'python-multinomial-naive-bayes',
+      pythonCommand: getPythonCommand(),
+      fallbacks: ['keyword-fallback', 'riskclassifier-fallback'],
+    },
     capabilities: {
-      mlModel: classifierInitialized,
+      pythonModel: true,
       keywordMatching: true,
       hybridMode: true
     },
-    message: classifierInitialized 
-      ? 'ML model ready with both ML and keyword-based classification'
-      : 'Using keyword-based classification (ML model not trained)'
+    message: 'Python Naive Bayes model is the primary classifier with backend fallbacks enabled.'
   });
 });
 

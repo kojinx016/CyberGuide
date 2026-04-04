@@ -109,14 +109,16 @@ export function EvidenceDetailsStep({ data, onChange, onFilesChange, userRole }:
     try {
       const form = new FormData();
       for (const f of localFiles) form.append('files', f);
-      const resp = await fetch('/api/gemini/analyze', { method: 'POST', body: form });
+      const resp = await fetch('/api/groq/analyze', { method: 'POST', body: form });
       if (!resp.ok) throw new Error('Analysis failed');
       const json = await resp.json();
-      setSummary(json.summary || 'No summary returned');
+      const nextSummary = json.summary || 'No summary returned';
+      setSummary(nextSummary);
 
       // Populate fields if they were detected and empty
       onChange({
         ...data,
+        analysisSummary: nextSummary,
         transactionId: data.transactionId || json.transactionId || data.transactionId,
         phoneNumber: data.phoneNumber || json.phoneNumber || data.phoneNumber,
         suspiciousUrl: data.suspiciousUrl || json.suspiciousUrl || data.suspiciousUrl,
@@ -184,7 +186,7 @@ export function EvidenceDetailsStep({ data, onChange, onFilesChange, userRole }:
             <div>
               <CardTitle className="text-lg">Screenshots & Documents</CardTitle>
               <CardDescription>
-                Upload images or documents related to the incident
+                Upload screenshots related to the incident
               </CardDescription>
             </div>
           </div>
@@ -212,8 +214,9 @@ export function EvidenceDetailsStep({ data, onChange, onFilesChange, userRole }:
           >
             <Upload className="mb-3 h-10 w-10 text-muted-foreground" />
             <p className="mb-1 text-sm font-medium">Drop files here or click to upload</p>
-            <p className="text-xs text-muted-foreground">PNG, JPG, PDF up to 10MB each</p>
+            <p className="text-xs text-muted-foreground">PNG, JPG, JPEG, WEBP up to 10MB each</p>
             <Button 
+              type="button"
               variant="outline" 
               size="sm" 
               className="mt-4"
@@ -225,7 +228,7 @@ export function EvidenceDetailsStep({ data, onChange, onFilesChange, userRole }:
             <input
               ref={inputRef}
               type="file"
-              accept="image/*,application/pdf"
+              accept="image/*"
               multiple
               className="hidden"
               onChange={(e) => handleFiles(e.target.files)}
@@ -253,6 +256,18 @@ export function EvidenceDetailsStep({ data, onChange, onFilesChange, userRole }:
                   </Button>
                 </div>
               ))}
+            </div>
+          )}
+
+          {localFiles.length > 0 && (
+            <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/40 p-3">
+              <div>
+                <p className="text-sm font-medium">Analyze uploaded evidence</p>
+                <p className="text-xs text-muted-foreground">Run OCR and summary generation before moving to the next step.</p>
+              </div>
+              <Button type="button" variant="secondary" onClick={submitEvidence} disabled={analyzing}>
+                {analyzing ? 'Analyzing...' : 'Analyze Evidence'}
+              </Button>
             </div>
           )}
         </CardContent>
@@ -309,14 +324,14 @@ export function EvidenceDetailsStep({ data, onChange, onFilesChange, userRole }:
       </Card>
 
       {/* Information Note */}
-      {summary && (
+      {(summary || data.analysisSummary) && (
         <Card className={`card-elevated ${userRole === 'user' ? 'bg-slate-800/40 border-blue-600/20' : userRole === 'admin' ? 'bg-slate-800/40 border-purple-600/20' : 'bg-slate-800/40 border-blue-600/20'}`}>
           <CardHeader className="pb-4">
             <CardTitle className="text-lg">Evidence Analysis Summary</CardTitle>
             <CardDescription>Automated summary from the analysis</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm whitespace-pre-wrap">{summary}</p>
+            <p className="text-sm whitespace-pre-wrap">{summary || data.analysisSummary}</p>
           </CardContent>
         </Card>
       )}

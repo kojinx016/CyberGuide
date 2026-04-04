@@ -2,9 +2,11 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const UserSchema = new mongoose.Schema({
-  username: { type: String, required: true, unique: true, trim: true, lowercase: true },
+  username: { type: String, required: false, unique: true, sparse: true, trim: true, lowercase: true },
   email: { type: String, required: true, unique: true, trim: true, lowercase: true },
-  password: { type: String, required: true },
+  password: { type: String, required: false },
+  resetPasswordToken: { type: String },
+  resetPasswordExpiresAt: { type: Date },
   fullName: { type: String, required: true },
   phoneNumber: { type: String },
   role: { type: String, default: 'user', enum: ['user', 'admin'] },
@@ -18,6 +20,9 @@ const UserSchema = new mongoose.Schema({
   state: { type: String },
   zipCode: { type: String },
   country: { type: String },
+  // Social Login Fields
+  googleId: { type: String, unique: true, sparse: true },
+  loginProvider: { type: String, enum: ['local', 'google'], default: 'local' },
 }, { timestamps: true });
 
 // Hash password before saving
@@ -35,6 +40,9 @@ UserSchema.pre('save', async function(next) {
 
 // Method to compare passwords
 UserSchema.methods.comparePassword = async function(candidatePassword) {
+  if (!this.password) {
+    return false; // Social login users don't have passwords
+  }
   return await bcrypt.compare(candidatePassword, this.password);
 };
 

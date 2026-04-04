@@ -16,6 +16,7 @@ interface AdminFiltersProps {
   onCrimeTypeChange: (value: string) => void;
   riskLevelFilter: string;
   onRiskLevelChange: (value: string) => void;
+  crimeTypeOptions: string[];
 }
 
 export function AdminFilters({
@@ -25,6 +26,7 @@ export function AdminFilters({
   onCrimeTypeChange,
   riskLevelFilter,
   onRiskLevelChange,
+  crimeTypeOptions,
 }: AdminFiltersProps) {
   return (
     <div className="card-elevated mb-6 p-4">
@@ -60,11 +62,11 @@ export function AdminFilters({
             </SelectTrigger>
             <SelectContent className="bg-popover">
               <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="phishing">Phishing Scam</SelectItem>
-              <SelectItem value="ransomware">Ransomware Attack</SelectItem>
-              <SelectItem value="fraud">Online Fraud</SelectItem>
-              <SelectItem value="identity">Identity Theft</SelectItem>
-              <SelectItem value="harassment">Cyber Harassment</SelectItem>
+                {crimeTypeOptions.map((crimeType) => (
+                  <SelectItem key={crimeType} value={crimeType}>
+                    {crimeType}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         </div>

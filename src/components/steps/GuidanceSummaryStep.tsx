@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { useState, useEffect, useRef } from "react";
 import { 
   Lightbulb, 
   CheckCircle2, 
@@ -18,9 +19,11 @@ import {
   Target,
   Calendar,
   HelpCircle,
-  Loader
+  Loader,
+  Download
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { createIncidentReportPdf, generateIncidentReportPdf } from "@/lib/reportPdf";
 
 interface SummaryData {
   incidentType: string;
@@ -35,13 +38,29 @@ interface GuidanceSummaryStepProps {
   userRole?: 'user' | 'admin' | null;
   riskScore?: number;
   evidenceSummary?: string;
+  reportData: {
+    incidentId?: number | null;
+    name: string;
+    phoneNumber: string;
+    description: string;
+    classificationConfidence: number;
+    evidence: {
+      transactionId: string;
+      suspiciousPhoneNumber: string;
+      suspiciousUrl: string;
+      screenshotCount: number;
+    };
+  };
 }
 
-export function GuidanceSummaryStep({ summaryData, userRole, riskScore = 5, evidenceSummary = '' }: GuidanceSummaryStepProps) {
+export function GuidanceSummaryStep({ summaryData, userRole, riskScore = 5, evidenceSummary = '', reportData }: GuidanceSummaryStepProps) {
   const { incidentType, riskLevel, evidenceComplete, incidentDate, amountInvolved } = summaryData;
   const [preventionRecommendations, setPreventionRecommendations] = useState<any>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
   const [recommendationsError, setRecommendationsError] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [storingPdf, setStoringPdf] = useState(false);
+  const storedPdfKeyRef = useRef<string | null>(null);
 
   // Fetch RAG-based prevention recommendations
   useEffect(() => {
@@ -149,11 +168,124 @@ export function GuidanceSummaryStep({ summaryData, userRole, riskScore = 5, evid
   }
 
   const recommendations = preventionRecommendations?.summary?.immediate_priority || [];
-  const aiRecs = preventionRecommendations?.ai_recommendations || {};
-  const knowledgeBase = preventionRecommendations?.knowledge_base || {};
+  const aiRecs = preventionRecommendations?.ai_recommendations
+    || preventionRecommendations?.ai_personalization
+    || {};
+  const knowledgeBase = preventionRecommendations?.knowledge_base || {
+    immediate_steps: preventionRecommendations?.prevention_plan?.immediate_response?.steps || [],
+    recovery_steps: preventionRecommendations?.prevention_plan?.short_term_recovery?.steps || [],
+    prevention_steps: [
+      ...(preventionRecommendations?.prevention_plan?.medium_term_hardening?.steps || []),
+      ...(preventionRecommendations?.prevention_plan?.long_term_prevention?.steps || []),
+    ],
+  };
+
+  const buildPdfPayload = () => ({
+    report: {
+      incidentId: reportData.incidentId,
+      name: reportData.name,
+      phoneNumber: reportData.phoneNumber,
+      description: reportData.description,
+      incidentType,
+      riskLevel,
+      riskScore,
+      classificationConfidence: reportData.classificationConfidence,
+      evidenceComplete,
+      incidentDate,
+      amountInvolved,
+      evidence: {
+        summary: evidenceSummary,
+        transactionId: reportData.evidence.transactionId,
+        suspiciousPhoneNumber: reportData.evidence.suspiciousPhoneNumber,
+        suspiciousUrl: reportData.evidence.suspiciousUrl,
+        screenshotCount: reportData.evidence.screenshotCount,
+      },
+    },
+    recommendations: preventionRecommendations,
+  });
+
+  const storePdfOnServer = async () => {
+    if (!reportData.incidentId) {
+      return;
+    }
+
+    const storageKey = JSON.stringify({
+      incidentId: reportData.incidentId,
+      incidentType,
+      riskLevel,
+      riskScore,
+      evidenceSummary,
+      recommendationsReady: Boolean(preventionRecommendations) || Boolean(recommendationsError),
+    });
+
+    if (storedPdfKeyRef.current === storageKey) {
+      return;
+    }
+
+    setStoringPdf(true);
+    try {
+      const { blob, fileName } = await createIncidentReportPdf(buildPdfPayload());
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = reader.result;
+          if (typeof result === "string") {
+            resolve(result.split(",")[1] || result);
+            return;
+          }
+          reject(new Error("Failed to encode PDF for storage"));
+        };
+        reader.onerror = () => reject(reader.error || new Error("Failed to encode PDF for storage"));
+        reader.readAsDataURL(blob);
+      });
+
+      const response = await fetch(`/api/reports/${reportData.incidentId}/pdf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pdf_base64: base64,
+          file_name: fileName,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to store PDF: HTTP ${response.status}`);
+      }
+
+      storedPdfKeyRef.current = storageKey;
+    } catch (error) {
+      console.error("[GuidanceSummaryStep] Failed to store PDF copy:", error);
+    } finally {
+      setStoringPdf(false);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    try {
+      setDownloadingPdf(true);
+      await generateIncidentReportPdf(buildPdfPayload());
+      await storePdfOnServer();
+    } catch (error) {
+      console.error("[GuidanceSummaryStep] Failed to generate PDF:", error);
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   return (
     <div className="animate-fade-in space-y-6">
+      <div className="flex justify-end">
+        <Button
+          onClick={handleDownloadPdf}
+          disabled={downloadingPdf || recommendationsLoading || storingPdf}
+          variant="outline"
+          className={`${accentBorder} ${accentText} ${accentHover}`}
+        >
+          <Download className="mr-2 h-4 w-4" />
+          {downloadingPdf ? "Preparing PDF..." : storingPdf ? "Saving PDF Copy..." : "Download PDF Report"}
+        </Button>
+      </div>
+
       {/* Header Info */}
       <div className={`rounded-lg border p-4 ${accentBorder} ${accentBg}`}>
         <div className="flex items-start gap-3">
@@ -575,7 +707,7 @@ export function GuidanceSummaryStep({ summaryData, userRole, riskScore = 5, evid
           <div>
             <p className={`font-medium ${accentText}`}>Report Ready for Submission</p>
             <p className={`text-sm ${accentTextMuted}`}>
-              Your comprehensive incident report with AI-generated prevention recommendations is ready. Click "Finish" to complete your submission and receive your full report.
+              Your comprehensive incident report with AI-generated prevention recommendations is ready. Download the PDF now or click "Finish" to complete submission.
             </p>
           </div>
         </div>

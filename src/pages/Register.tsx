@@ -1,10 +1,19 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { AlertCircle } from 'lucide-react';
+import GoogleLoginButton from '@/components/GoogleLoginButton';
+
+interface AuthRedirectState {
+  redirectTo?: string;
+  postAuthState?: {
+    skipIntro?: boolean;
+    role?: 'user' | 'admin';
+  };
+}
 
 const Register: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -18,7 +27,13 @@ const Register: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { register } = useAuth();
+  const redirectState = location.state as AuthRedirectState | null;
+
+  const navigateAfterAuth = () => {
+    navigate(redirectState?.redirectTo || '/dashboard', redirectState?.postAuthState ? { state: redirectState.postAuthState } : undefined);
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
@@ -57,7 +72,7 @@ const Register: React.FC = () => {
         fullName: formData.fullName,
         phoneNumber: formData.phoneNumber,
       });
-      navigate('/dashboard');
+      navigateAfterAuth();
     } catch (err: any) {
       setError(err.message || 'Registration failed. Please try again.');
     } finally {
@@ -179,10 +194,16 @@ const Register: React.FC = () => {
                 {loading ? 'Creating Account...' : 'Create Account'}
               </Button>
 
+              <GoogleLoginButton
+                onError={setError}
+                redirectTo={redirectState?.redirectTo || '/dashboard'}
+                redirectState={redirectState?.postAuthState}
+              />
+
               <div className="space-y-3 mt-6 pt-4 border-t border-slate-700">
                 <p className="text-center text-sm text-slate-400">
                   Already have an account?{' '}
-                  <Link to="/login" className="text-blue-400 hover:text-blue-300 font-medium underline">
+                  <Link to="/login" state={location.state} className="text-blue-400 hover:text-blue-300 font-medium underline">
                     Sign in here
                   </Link>
                 </p>

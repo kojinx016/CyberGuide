@@ -1,10 +1,19 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { AlertCircle } from 'lucide-react';
+import GoogleLoginButton from '@/components/GoogleLoginButton';
+
+interface AuthRedirectState {
+  redirectTo?: string;
+  postAuthState?: {
+    skipIntro?: boolean;
+    role?: 'user' | 'admin';
+  };
+}
 
 const UserLogin: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -12,7 +21,13 @@ const UserLogin: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
+  const redirectState = location.state as AuthRedirectState | null;
+
+  const navigateAfterAuth = () => {
+    navigate(redirectState?.redirectTo || '/dashboard', redirectState?.postAuthState ? { state: redirectState.postAuthState } : undefined);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,12 +36,16 @@ const UserLogin: React.FC = () => {
 
     try {
       await login(email, password, false);
-      navigate('/dashboard');
+      navigateAfterAuth();
     } catch (err: any) {
       setError(err.message || 'Login failed. Please try again.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleError = (error: string) => {
+    setError(error);
   };
 
   return (
@@ -40,7 +59,7 @@ const UserLogin: React.FC = () => {
               </div>
             </div>
             <CardTitle className="text-2xl text-center text-white">User Login</CardTitle>
-            <p className="text-center text-slate-400">Sign in to your Cyber Sentinel account</p>
+            <p className="text-center text-slate-400">Sign in with your password or Google.</p>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -75,6 +94,11 @@ const UserLogin: React.FC = () => {
                   required
                   disabled={loading}
                 />
+                <div className="flex justify-end">
+                  <Link to="/forgot-password" className="text-xs text-blue-400 hover:text-blue-300 underline underline-offset-4">
+                    Forgot password?
+                  </Link>
+                </div>
               </div>
 
               <Button
@@ -85,10 +109,16 @@ const UserLogin: React.FC = () => {
                 {loading ? 'Signing in...' : 'Sign In'}
               </Button>
 
+              <GoogleLoginButton
+                onError={handleGoogleError}
+                redirectTo={redirectState?.redirectTo || '/dashboard'}
+                redirectState={redirectState?.postAuthState}
+              />
+
               <div className="space-y-3 mt-6 pt-4 border-t border-slate-700">
                 <p className="text-center text-sm text-slate-400">
                   Don't have an account?{' '}
-                  <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium underline">
+                  <Link to="/register" state={location.state} className="text-blue-400 hover:text-blue-300 font-medium underline">
                     Register here
                   </Link>
                 </p>

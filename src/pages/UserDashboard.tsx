@@ -285,7 +285,7 @@ const UserDashboard: React.FC = () => {
           </CardHeader>
           <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Button
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/report')}
               className="bg-blue-600 hover:bg-blue-700"
             >
               Report Incident

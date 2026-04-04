@@ -1,11 +1,116 @@
 const express = require('express');
 const Incident = require('../models/Incident');
+const RiskAssessment = require('../models/RiskAssessment');
 const fs = require('fs');
 const path = require('path');
 const mongoose = require('mongoose');
+const { ATTACK_TYPES } = require('../constants/attackTypes');
+const { classifyDescriptionWithPython } = require('../services/pythonAttackClassifier');
+const { normalizeAttackType } = require('../constants/attackTypes');
+const { appendTrainingExample } = require('../services/trainingDataset');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'incidents.json');
+const MIN_CLASSIFICATION_CONFIDENCE = 35;
+const MIN_PROBABLE_CLASSIFICATION_CONFIDENCE = 15;
+const SELF_TRAINING_MIN_CONFIDENCE = 80;
+
+const deriveRiskLevel = (riskScore) => {
+  if (riskScore >= 70) return 'High';
+  if (riskScore >= 40) return 'Medium';
+  return 'Low';
+};
+
+async function classifyIncidentDescription(description) {
+  const normalizedDescription = String(description || '').trim();
+
+  if (!normalizedDescription) {
+    return {
+      attackType: 'Unknown Attack',
+      confidence: 0,
+      rawModelLabel: 'Unknown Attack',
+      method: 'skipped-empty-description',
+      topPredictions: [],
+    };
+  }
+
+  try {
+    const pythonResult = await classifyDescriptionWithPython(normalizedDescription);
+    const confidence = Math.max(0, Math.min(100, Math.round(Number(pythonResult.confidence) || 0)));
+    const normalizedAttackType = normalizeAttackType(pythonResult.label);
+    const attackType = confidence >= MIN_CLASSIFICATION_CONFIDENCE
+      ? normalizedAttackType
+      : (confidence >= MIN_PROBABLE_CLASSIFICATION_CONFIDENCE ? normalizedAttackType : 'Unknown Attack');
+    const method = confidence >= MIN_CLASSIFICATION_CONFIDENCE
+      ? 'python-naive-bayes'
+      : (attackType !== 'Unknown Attack' ? 'python-naive-bayes-probable' : 'python-naive-bayes-low-confidence');
+
+    return {
+      attackType,
+      confidence,
+      rawModelLabel: String(pythonResult.label || 'Unknown Attack'),
+      method,
+      topPredictions: Array.isArray(pythonResult.top_predictions) ? pythonResult.top_predictions : [],
+    };
+  } catch (error) {
+    console.error('Naive Bayes classification failed:', error.message);
+
+    return {
+      attackType: 'Unknown Attack',
+      confidence: 0,
+      rawModelLabel: 'Unknown Attack',
+      method: 'python-naive-bayes-error',
+      topPredictions: [],
+    };
+  }
+}
+
+async function upsertRiskAssessmentRecord({ incidentId, crimeType, confidenceScore, riskScore, evidenceStatus }) {
+  if (!(mongoose.connection && mongoose.connection.readyState === 1)) {
+    console.warn('MongoDB not connected; skipping risk assessment persistence');
+    return null;
+  }
+
+  return RiskAssessment.findOneAndUpdate(
+    { incident_id: Number(incidentId) },
+    {
+      incident_id: Number(incidentId),
+      crime_type: crimeType,
+      risk_level: deriveRiskLevel(riskScore),
+      risk_score: riskScore,
+      confidence_score: confidenceScore,
+      evidence_status: evidenceStatus,
+    },
+    {
+      new: true,
+      upsert: true,
+      runValidators: true,
+      setDefaultsOnInsert: true,
+    }
+  );
+}
+
+async function captureTrainingFeedback({ description, classification, source }) {
+  if (!classification || classification.attackType === 'Unknown Attack') {
+    return { added: false, reason: 'unknown-attack-type' };
+  }
+
+  if ((Number(classification.confidence) || 0) < SELF_TRAINING_MIN_CONFIDENCE) {
+    return { added: false, reason: 'confidence-too-low' };
+  }
+
+  try {
+    return await appendTrainingExample({
+      description,
+      attackType: classification.attackType,
+      source,
+      confidence: classification.confidence,
+    });
+  } catch (error) {
+    console.error('Failed to append training feedback:', error.message);
+    return { added: false, reason: 'append-failed', error: error.message };
+  }
+}
 
 async function ensureDataFile() {
   try {
@@ -36,6 +141,26 @@ async function saveFileIncident(payload) {
   const nextId = maxId + 1;
   const record = Object.assign({ incident_id: nextId, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, payload);
   list.unshift(record);
+  await fs.promises.writeFile(DATA_FILE, JSON.stringify(list, null, 2));
+  return record;
+}
+
+async function updateFileIncident(incidentId, updates) {
+  const list = await readFileIncidents();
+  const index = list.findIndex((item) => Number(item.incident_id) === Number(incidentId));
+
+  if (index === -1) {
+    return null;
+  }
+
+  const record = {
+    ...list[index],
+    ...updates,
+    incident_id: Number(incidentId),
+    updatedAt: new Date().toISOString(),
+  };
+
+  list[index] = record;
   await fs.promises.writeFile(DATA_FILE, JSON.stringify(list, null, 2));
   return record;
 }
@@ -76,6 +201,9 @@ router.post('/', async (req, res, next) => {
     console.log('Saving incident to MongoDB:', { name, phone_number });
     console.log('🔍 Received crime_type:', crime_type);
 
+    const classification = await classifyIncidentDescription(description);
+    console.log('🤖 Naive Bayes classification:', classification);
+
     // Generate a new unique incident_id (simple auto-increment based on max existing id)
     let nextId = 1;
     try {
@@ -103,8 +231,9 @@ router.post('/', async (req, res, next) => {
     }
 
     // Ensure crime_type is valid
-    const validCrimeTypes = ['Phishing Scam', 'Ransomware Attack', 'Online Fraud', 'Identity Theft', 'Cyber Harassment', 'Malware Infection', 'SQL Injection', 'DDoS Attack', 'Unknown Attack', 'Other'];
-    const normalizedCrimeType = validCrimeTypes.includes(crime_type) ? crime_type : 'Unknown Attack';
+    const normalizedCrimeType = classification.attackType !== 'Unknown Attack'
+      ? classification.attackType
+      : (ATTACK_TYPES.includes(crime_type) ? crime_type : 'Unknown Attack');
     console.log('✅ Normalized crime_type:', normalizedCrimeType);
 
     const incident = new Incident({
@@ -115,6 +244,7 @@ router.post('/', async (req, res, next) => {
       amount_involved: Math.max(0, Number(amount_involved) || 0),
       description: description ? String(description).trim() : '',
       crime_type: normalizedCrimeType,
+      classification_confidence: classification.confidence,
       risk_score: riskScoreValue,
       evidence_status: evidence_status || 'incomplete',
     });
@@ -151,10 +281,155 @@ router.post('/', async (req, res, next) => {
     } else {
       console.log('✅ Verification: Incident saved to file storage');
     }
+
+    let savedRiskAssessment = null;
+    try {
+      savedRiskAssessment = await upsertRiskAssessmentRecord({
+        incidentId: saved.incident_id,
+        crimeType: normalizedCrimeType,
+        confidenceScore: classification.confidence,
+        riskScore: riskScoreValue,
+        evidenceStatus: evidence_status || 'incomplete',
+      });
+
+      if (savedRiskAssessment) {
+        console.log('✅ Risk assessment upserted for incident:', saved.incident_id);
+      }
+    } catch (riskAssessmentError) {
+      console.error('Failed to persist risk assessment after incident save:', riskAssessmentError.message);
+    }
     
-    res.status(201).json(saved);
+    res.status(201).json({
+      ...((saved.toObject && typeof saved.toObject === 'function') ? saved.toObject() : saved),
+      crime_type: normalizedCrimeType,
+      classification_confidence: classification.confidence,
+      classification_method: classification.method,
+      raw_model_label: classification.rawModelLabel,
+      top_predictions: classification.topPredictions,
+      risk_assessment_saved: Boolean(savedRiskAssessment),
+    });
   } catch (err) {
     console.error('Error saving incident:', err.message);
+    next(err);
+  }
+});
+
+// PUT /api/incidents/:id - Update incident details and learn from trusted description changes
+router.put('/:id', async (req, res, next) => {
+  try {
+    const incidentId = Number(req.params.id);
+
+    if (!incidentId) {
+      return res.status(400).json({ error: 'Incident ID is required' });
+    }
+
+    const existingIncident = mongoose.connection && mongoose.connection.readyState === 1
+      ? await Incident.findOne({ incident_id: incidentId })
+      : null;
+    const existingFileIncident = existingIncident ? null : (await readFileIncidents()).find((item) => Number(item.incident_id) === incidentId);
+    const existing = existingIncident || existingFileIncident;
+
+    if (!existing) {
+      return res.status(404).json({ error: 'Incident not found' });
+    }
+
+    const currentDescription = String(existing.description || '').trim();
+    const nextDescription = req.body.description !== undefined
+      ? String(req.body.description || '').trim()
+      : currentDescription;
+    const descriptionChanged = nextDescription !== currentDescription;
+
+    const classification = descriptionChanged
+      ? await classifyIncidentDescription(nextDescription)
+      : {
+          attackType: String(existing.crime_type || 'Unknown Attack'),
+          confidence: Math.max(0, Math.min(100, Math.round(Number(existing.classification_confidence) || 0))),
+          rawModelLabel: String(existing.crime_type || 'Unknown Attack'),
+          method: 'existing-incident-data',
+          topPredictions: [],
+        };
+
+    let riskScoreValue = existing.risk_score !== undefined ? Number(existing.risk_score) || 0 : 50;
+    if (req.body.risk_score !== undefined && req.body.risk_score !== null) {
+      riskScoreValue = Number(req.body.risk_score);
+      if (riskScoreValue < 10 && riskScoreValue >= 0) {
+        riskScoreValue = Math.round(riskScoreValue * 10);
+      }
+      riskScoreValue = Math.max(0, Math.min(100, riskScoreValue));
+    }
+
+    const normalizedCrimeType = descriptionChanged && classification.attackType !== 'Unknown Attack'
+      ? classification.attackType
+      : (ATTACK_TYPES.includes(req.body.crime_type) ? req.body.crime_type : String(existing.crime_type || 'Unknown Attack'));
+
+    const updatePayload = {
+      name: req.body.name !== undefined ? String(req.body.name || '').trim() : existing.name,
+      phone_number: req.body.phone_number !== undefined ? String(req.body.phone_number || '').trim() : existing.phone_number,
+      incident_date: req.body.incident_date !== undefined
+        ? (req.body.incident_date ? new Date(req.body.incident_date) : existing.incident_date)
+        : existing.incident_date,
+      amount_involved: req.body.amount_involved !== undefined
+        ? Math.max(0, Number(req.body.amount_involved) || 0)
+        : Number(existing.amount_involved) || 0,
+      description: nextDescription,
+      crime_type: normalizedCrimeType,
+      classification_confidence: descriptionChanged ? classification.confidence : (Number(existing.classification_confidence) || 0),
+      risk_score: riskScoreValue,
+      evidence_status: req.body.evidence_status || existing.evidence_status || 'incomplete',
+    };
+
+    let saved;
+    if (existingIncident && mongoose.connection && mongoose.connection.readyState === 1) {
+      saved = await Incident.findOneAndUpdate(
+        { incident_id: incidentId },
+        updatePayload,
+        {
+          new: true,
+          runValidators: true,
+        }
+      );
+    } else {
+      saved = await updateFileIncident(incidentId, updatePayload);
+    }
+
+    if (!saved) {
+      return res.status(404).json({ error: 'Incident not found' });
+    }
+
+    let savedRiskAssessment = null;
+    try {
+      savedRiskAssessment = await upsertRiskAssessmentRecord({
+        incidentId,
+        crimeType: updatePayload.crime_type,
+        confidenceScore: updatePayload.classification_confidence,
+        riskScore: updatePayload.risk_score,
+        evidenceStatus: updatePayload.evidence_status,
+      });
+    } catch (riskAssessmentError) {
+      console.error('Failed to persist risk assessment after incident update:', riskAssessmentError.message);
+    }
+
+    const trainingFeedback = descriptionChanged
+      ? await captureTrainingFeedback({
+          description: nextDescription,
+          classification,
+          source: 'incident-description-update',
+        })
+      : { added: false, reason: 'description-unchanged' };
+
+    res.json({
+      ...((saved.toObject && typeof saved.toObject === 'function') ? saved.toObject() : saved),
+      crime_type: updatePayload.crime_type,
+      classification_confidence: updatePayload.classification_confidence,
+      classification_method: classification.method,
+      raw_model_label: classification.rawModelLabel,
+      top_predictions: classification.topPredictions,
+      risk_assessment_saved: Boolean(savedRiskAssessment),
+      training_example_added: Boolean(trainingFeedback.added),
+      training_feedback: trainingFeedback,
+    });
+  } catch (err) {
+    console.error('Error updating incident:', err.message);
     next(err);
   }
 });

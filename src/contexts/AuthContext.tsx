@@ -18,7 +18,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string, isAdmin?: boolean) => Promise<void>;
+  login: (identifier: string, password: string, isAdmin?: boolean) => Promise<void>;
+  loginWithGoogle: (googleId: string, email: string, fullName: string, profilePhoto?: string) => Promise<void>;
   register: (data: any) => Promise<void>;
   logout: () => void;
   updateUserProfile: (data: any) => Promise<void>;
@@ -31,31 +32,66 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const clearStoredAuth = () => {
+    setToken(null);
+    setUser(null);
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('user');
+  };
+
+  const persistAuth = (authToken: string, nextUser: User) => {
+    setToken(authToken);
+    setUser(nextUser);
+    localStorage.setItem('authToken', authToken);
+    localStorage.setItem('user', JSON.stringify(nextUser));
+  };
+
   // Load user from localStorage on mount
   useEffect(() => {
     const storedToken = localStorage.getItem('authToken');
     const storedUser = localStorage.getItem('user');
 
-    if (storedToken && storedUser) {
+    const restoreSession = async () => {
+      if (!storedToken || !storedUser) {
+        setLoading(false);
+        return;
+      }
+
       try {
+        const parsedUser = JSON.parse(storedUser) as User;
+        const endpoint = parsedUser.role === 'admin' ? '/api/auth/admin/profile' : '/api/auth/user/profile';
+        const response = await fetch(endpoint, {
+          headers: {
+            'Authorization': `Bearer ${storedToken}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error('Stored session is invalid');
+        }
+
+        const refreshedUser = await response.json();
         setToken(storedToken);
-        setUser(JSON.parse(storedUser));
+        setUser(refreshedUser);
+        localStorage.setItem('user', JSON.stringify(refreshedUser));
       } catch (error) {
         console.error('Failed to load stored auth:', error);
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('user');
+        clearStoredAuth();
+      } finally {
+        setLoading(false);
       }
-    }
-    setLoading(false);
+    };
+
+    restoreSession();
   }, []);
 
-  const login = async (email: string, password: string, isAdmin = false) => {
+  const login = async (identifier: string, password: string, isAdmin = false) => {
     try {
       const endpoint = isAdmin ? '/api/auth/admin/login' : '/api/auth/user/login';
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(isAdmin ? { adminId: identifier, password } : { email: identifier, password }),
       });
 
       if (!response.ok) {
@@ -65,12 +101,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const data = await response.json();
       const userData = isAdmin ? data.admin : data.user;
-      
-      setToken(data.token);
-      setUser(userData);
-      
-      localStorage.setItem('authToken', data.token);
-      localStorage.setItem('user', JSON.stringify(userData));
+
+      persistAuth(data.token, userData);
+    } catch (error) {
+      throw error;
+    }
+  };
+
+  const loginWithGoogle = async (googleId: string, email: string, fullName: string, profilePhoto?: string) => {
+    try {
+      const response = await fetch('/api/auth/google/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ googleId, email, fullName, profilePhoto }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Google login failed');
+      }
+
+      const data = await response.json();
+      persistAuth(data.token, data.user);
     } catch (error) {
       throw error;
     }
@@ -90,21 +142,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const responseData = await response.json();
-      setToken(responseData.token);
-      setUser(responseData.user);
-
-      localStorage.setItem('authToken', responseData.token);
-      localStorage.setItem('user', JSON.stringify(responseData.user));
+      persistAuth(responseData.token, responseData.user);
     } catch (error) {
       throw error;
     }
   };
 
   const logout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('user');
+    clearStoredAuth();
   };
 
   const updateUserProfile = async (data: any) => {
@@ -143,6 +188,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     token,
     loading,
     login,
+    loginWithGoogle,
     register,
     logout,
     updateUserProfile,

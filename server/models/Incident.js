@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { ATTACK_TYPES } = require('../constants/attackTypes');
 
 const IncidentSchema = new mongoose.Schema({
   incident_id: { type: Number, required: true, unique: true, index: true },
@@ -7,8 +8,11 @@ const IncidentSchema = new mongoose.Schema({
   incident_date: { type: Date, required: true },
   amount_involved: { type: Number, required: true },
   description: { type: String },
-  crime_type: { type: String, enum: ['Phishing Scam', 'Ransomware Attack', 'Online Fraud', 'Identity Theft', 'Cyber Harassment', 'Malware Infection', 'SQL Injection', 'DDoS Attack', 'Unknown Attack', 'Other'], default: 'Other' },
+  crime_type: { type: String, enum: ATTACK_TYPES, default: 'Other' },
+  classification_confidence: { type: Number, min: 0, max: 100, default: 0 },
   risk_score: { type: Number, min: 0, max: 100, default: 50 },
+  final_risk_score: { type: Number, min: 0, max: 100 },
+  final_risk_level: { type: String, enum: ['Low', 'Medium', 'High'] },
   evidence_status: { type: String, enum: ['complete', 'incomplete'], default: 'incomplete' },
 }, { timestamps: true });
 

@@ -1,10 +1,11 @@
 const mongoose = require('mongoose');
+const { ATTACK_TYPES } = require('../constants/attackTypes');
 
 const RiskAssessmentSchema = new mongoose.Schema({
   incident_id: { type: Number, required: true, unique: true, index: true },
   crime_type: { 
     type: String, 
-    enum: ['Phishing Scam', 'Ransomware Attack', 'Online Fraud', 'Identity Theft', 'Cyber Harassment', 'Malware Infection', 'SQL Injection', 'DDoS Attack', 'Unknown Attack', 'Other'],
+    enum: ATTACK_TYPES,
     required: true,
     index: true
   },

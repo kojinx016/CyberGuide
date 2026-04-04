@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { AlertCircle, Shield } from 'lucide-react';
 
 const AdminLogin: React.FC = () => {
-  const [email, setEmail] = useState('');
+  const [adminId, setAdminId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,8 +20,8 @@ const AdminLogin: React.FC = () => {
     setLoading(true);
 
     try {
-      await login(email, password, true);
-      navigate('/admin-dashboard');
+      await login(adminId, password, true);
+      navigate('/admin');
     } catch (err: any) {
       setError(err.message || 'Login failed. Please try again.');
     } finally {
@@ -56,12 +56,12 @@ const AdminLogin: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-300">Admin Email</label>
+                <label className="text-sm font-medium text-slate-300">Admin ID</label>
                 <Input
-                  type="email"
-                  placeholder="admin@cybersurve.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  type="text"
+                  placeholder="Enter admin ID"
+                  value={adminId}
+                  onChange={(e) => setAdminId(e.target.value)}
                   className="bg-slate-700 border-slate-600 text-white placeholder-slate-500"
                   required
                   disabled={loading}

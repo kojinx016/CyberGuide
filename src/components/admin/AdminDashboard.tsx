@@ -7,93 +7,106 @@ import { Shield, FileText, AlertTriangle, CheckCircle2, ArrowLeft } from "lucide
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 
-// Mock data for demonstration
-const mockComplaints = [
-  { id: "CYB-2024-001", crimeType: "Phishing Scam", riskLevel: "high" as const, evidenceComplete: true, submissionDate: "2024-01-15", riskScore: 85 },
-  { id: "CYB-2024-002", crimeType: "Online Fraud", riskLevel: "medium" as const, evidenceComplete: false, submissionDate: "2024-01-14", riskScore: 62 },
-  { id: "CYB-2024-003", crimeType: "Identity Theft", riskLevel: "high" as const, evidenceComplete: true, submissionDate: "2024-01-13", riskScore: 89 },
-  { id: "CYB-2024-004", crimeType: "Ransomware Attack", riskLevel: "high" as const, evidenceComplete: true, submissionDate: "2024-01-12", riskScore: 92 },
-  { id: "CYB-2024-005", crimeType: "Phishing Scam", riskLevel: "low" as const, evidenceComplete: false, submissionDate: "2024-01-11", riskScore: 31 },
-  { id: "CYB-2024-006", crimeType: "Cyber Harassment", riskLevel: "medium" as const, evidenceComplete: true, submissionDate: "2024-01-10", riskScore: 58 },
-  { id: "CYB-2024-007", crimeType: "Online Fraud", riskLevel: "medium" as const, evidenceComplete: true, submissionDate: "2024-01-09", riskScore: 65 },
-  { id: "CYB-2024-008", crimeType: "Phishing Scam", riskLevel: "high" as const, evidenceComplete: false, submissionDate: "2024-01-08", riskScore: 79 },
-];
-
-const crimeTypeMap: Record<string, string> = {
-  phishing: "Phishing Scam",
-  ransomware: "Ransomware Attack",
-  fraud: "Online Fraud",
-  identity: "Identity Theft",
-  harassment: "Cyber Harassment",
-};
+interface AdminComplaint {
+  id: string;
+  incidentId: number;
+  crimeType: string;
+  riskLevel: "low" | "medium" | "high";
+  evidenceComplete: boolean;
+  submissionDate: string;
+  riskScore: number;
+  classificationConfidence?: number;
+  submitterName?: string;
+  submitterPhone?: string;
+  submitterLocation?: string;
+  description?: string;
+  amountInvolved?: number;
+  evidenceDetails?: string;
+  incidentDate?: string;
+  assessmentDetails?: string;
+  preventionMeasures?: string;
+}
 
 export function AdminDashboard() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [crimeTypeFilter, setCrimeTypeFilter] = useState("all");
   const [riskLevelFilter, setRiskLevelFilter] = useState("all");
-  const [complaints, setComplaints] = useState(mockComplaints);
+  const [complaints, setComplaints] = useState<AdminComplaint[]>([]);
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Fetch incidents from API
   useEffect(() => {
     const fetchIncidents = async () => {
       try {
+        setLoading(true);
+        setError(null);
         const res = await fetch('/api/incidents');
         if (res.ok) {
           const incidents = await res.json();
-          if (incidents && incidents.length > 0) {
-            const formatted = incidents.map((incident: any) => {
-              // Normalize crime_type - handle "Unknown Attack" by defaulting to "Other"
-              let crimeType = incident.crime_type || 'Other';
-              // If crime_type is not set properly or is "Unknown Attack", keep it as is for now
-              // but ensure it's displayed correctly
-              if (!crimeType || crimeType.trim() === '') {
-                crimeType = 'Other';
-              }
-              
-              return {
-                id: `CYB-${incident.incident_id}`,
-                crimeType: crimeType,
-                riskLevel: (incident.final_risk_level || incident.risk_level || 'Medium').toLowerCase() as 'low' | 'medium' | 'high',
-                evidenceComplete: incident.evidence_status === 'complete',
-                submissionDate: new Date(incident.createdAt || incident.incident_date).toISOString().split('T')[0],
-                riskScore: incident.final_risk_score || incident.risk_score || 0,
-                // Additional details for modal
-                submitterName: incident.name || incident.submitter_name || 'Anonymous',
-                submitterPhone: incident.phone_number || incident.submitter_phone || undefined,
-                submitterLocation: incident.location || incident.submitter_location || undefined,
-                description: incident.description || incident.incident_description || undefined,
-                amountInvolved: incident.amount_involved || undefined,
-                evidenceDetails: incident.evidence_summary || undefined,
-                incidentDate: incident.incident_date || undefined,
-                assessmentDetails: incident.assessment_details || undefined,
-                preventionMeasures: incident.prevention_measures || undefined,
-              };
-            });
-            console.log('✅ Fetched and formatted incidents:', formatted.length, 'incidents');
-            setComplaints(formatted);
-          }
+          const formatted = Array.isArray(incidents)
+            ? incidents.map((incident: any) => {
+                const crimeType = String(incident.crime_type || incident.attack_type || 'Unknown Attack').trim() || 'Unknown Attack';
+                const riskLevel = String(incident.final_risk_level || incident.risk_level || 'Medium').toLowerCase();
+                const submissionDate = incident.createdAt || incident.incident_date || new Date().toISOString();
+                const evidenceComplete = incident.evidence_status === 'complete' || Boolean(incident.evidence_present);
+
+                return {
+                  id: `CYB-${incident.incident_id}`,
+                  incidentId: Number(incident.incident_id),
+                  crimeType,
+                  riskLevel: (riskLevel === 'high' || riskLevel === 'low' ? riskLevel : 'medium') as 'low' | 'medium' | 'high',
+                  evidenceComplete,
+                  submissionDate,
+                  riskScore: Number(incident.final_risk_score ?? incident.risk_score ?? 0),
+                  classificationConfidence: Number(incident.classification_confidence ?? 0),
+                  submitterName: incident.name || incident.submitter_name || 'Anonymous',
+                  submitterPhone: incident.phone_number || incident.submitter_phone || undefined,
+                  submitterLocation: incident.location || incident.submitter_location || undefined,
+                  description: incident.description || incident.incident_description || undefined,
+                  amountInvolved: incident.amount_involved || undefined,
+                  evidenceDetails: incident.image_summary || incident.evidence_summary || undefined,
+                  incidentDate: incident.incident_date || undefined,
+                  assessmentDetails: incident.assessment_details || undefined,
+                  preventionMeasures: incident.prevention_measures || undefined,
+                };
+              })
+            : [];
+
+          console.log('✅ Fetched and formatted incidents:', formatted.length, 'incidents');
+          setComplaints(formatted);
         } else {
           console.error('Failed to fetch incidents: HTTP', res.status);
+          setError(`Failed to fetch incidents: HTTP ${res.status}`);
         }
       } catch (err) {
         console.error('Failed to fetch incidents:', err);
+        setError('Failed to fetch incidents from the server');
+      } finally {
+        setLoading(false);
       }
     };
     fetchIncidents();
   }, []);
 
+  const crimeTypeOptions = useMemo(() => {
+    return Array.from(new Set(complaints.map((complaint) => complaint.crimeType))).sort((left, right) => left.localeCompare(right));
+  }, [complaints]);
+
   const filteredComplaints = useMemo(() => {
     return complaints.filter((complaint) => {
       const matchesSearch = 
         complaint.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        complaint.crimeType.toLowerCase().includes(searchQuery.toLowerCase());
+        complaint.crimeType.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        String(complaint.submitterName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        String(complaint.description || '').toLowerCase().includes(searchQuery.toLowerCase());
       
       const matchesCrimeType = 
         crimeTypeFilter === "all" || 
-        complaint.crimeType === crimeTypeMap[crimeTypeFilter];
+        complaint.crimeType === crimeTypeFilter;
       
       const matchesRiskLevel = 
         riskLevelFilter === "all" || 
@@ -199,6 +212,12 @@ export function AdminDashboard() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
+        {error && (
+          <div className="mb-6 rounded-lg border border-red-600/30 bg-red-600/10 p-4 text-sm text-red-300">
+            {error}
+          </div>
+        )}
+
         {/* Stats Cards */}
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="card-elevated flex items-center gap-4 p-4">
@@ -206,7 +225,7 @@ export function AdminDashboard() {
               <FileText className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{stats.total}</p>
+              <p className="text-2xl font-bold">{loading ? '...' : stats.total}</p>
               <p className="text-sm text-muted-foreground">Total Reports</p>
             </div>
           </div>
@@ -216,7 +235,7 @@ export function AdminDashboard() {
               <AlertTriangle className="h-6 w-6 text-danger" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{stats.highRisk}</p>
+              <p className="text-2xl font-bold">{loading ? '...' : stats.highRisk}</p>
               <p className="text-sm text-muted-foreground">High Risk Cases</p>
             </div>
           </div>
@@ -226,7 +245,7 @@ export function AdminDashboard() {
               <CheckCircle2 className="h-6 w-6 text-success" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{stats.complete}</p>
+              <p className="text-2xl font-bold">{loading ? '...' : stats.complete}</p>
               <p className="text-sm text-muted-foreground">Complete Evidence</p>
             </div>
           </div>
@@ -236,7 +255,7 @@ export function AdminDashboard() {
               <Shield className="h-6 w-6 text-warning" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{stats.avgRiskScore}/100</p>
+              <p className="text-2xl font-bold">{loading ? '...' : `${stats.avgRiskScore}/100`}</p>
               <p className="text-sm text-muted-foreground">Avg Risk Score</p>
             </div>
           </div>
@@ -258,6 +277,7 @@ export function AdminDashboard() {
             onCrimeTypeChange={setCrimeTypeFilter}
             riskLevelFilter={riskLevelFilter}
             onRiskLevelChange={setRiskLevelFilter}
+            crimeTypeOptions={crimeTypeOptions}
           />
           <AdminTable complaints={filteredComplaints} onViewClick={handleViewIncident} onDeleteClick={handleDeleteIncident} />
         </section>

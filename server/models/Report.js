@@ -6,6 +6,9 @@ const ReportSchema = new mongoose.Schema({
   classification_confidence: { type: Number, min: 0, max: 100, required: true },
   risk_score: { type: Number, min: 0, max: 100 },
   image_summary: { type: String, default: '' },
+  pdf_path: { type: String, default: '' },
+  pdf_file_name: { type: String, default: '' },
+  pdf_generated_at: { type: Date, default: null },
 }, { timestamps: true });
 
 // Virtual method to calculate risk_level dynamically from risk_score (3NF compliance)

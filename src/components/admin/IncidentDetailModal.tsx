@@ -19,6 +19,7 @@ interface IncidentDetailModalProps {
 
 export function IncidentDetailModal({ open, onOpenChange, incident }: IncidentDetailModalProps) {
   const [evidence, setEvidence] = useState<any>(null);
+  const [report, setReport] = useState<any>(null);
   const [loadingEvidence, setLoadingEvidence] = useState(false);
 
   useEffect(() => {
@@ -26,13 +27,17 @@ export function IncidentDetailModal({ open, onOpenChange, incident }: IncidentDe
       // Extract incident_id from complaint ID (e.g., "CYB-1" -> "1")
       const incidentId = incident.id.replace('CYB-', '');
       fetchEvidence(incidentId);
+      fetchReport(incidentId);
+    } else if (!open) {
+      setEvidence(null);
+      setReport(null);
     }
   }, [open, incident?.id]);
 
   const fetchEvidence = async (incidentId: string) => {
     try {
       setLoadingEvidence(true);
-      const res = await fetch(`/api/evidence?incident_id=${incidentId}`);
+      const res = await fetch(`/api/evidence/incident/${incidentId}`);
       if (res.ok) {
         const data = await res.json();
         setEvidence(data && data.length > 0 ? data[0] : null);
@@ -41,6 +46,18 @@ export function IncidentDetailModal({ open, onOpenChange, incident }: IncidentDe
       console.error('Error fetching evidence:', err);
     } finally {
       setLoadingEvidence(false);
+    }
+  };
+
+  const fetchReport = async (incidentId: string) => {
+    try {
+      const res = await fetch(`/api/reports/${incidentId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setReport(Array.isArray(data) && data.length > 0 ? data[0] : null);
+      }
+    } catch (err) {
+      console.error('Error fetching report:', err);
     }
   };
 
@@ -117,6 +134,15 @@ export function IncidentDetailModal({ open, onOpenChange, incident }: IncidentDe
 
             <div className="rounded-lg bg-muted/50 p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Classification Confidence
+              </p>
+              <p className="mt-2 text-lg font-semibold">
+                {incident.classificationConfidence !== undefined ? `${incident.classificationConfidence}%` : 'N/A'}
+              </p>
+            </div>
+
+            <div className="rounded-lg bg-muted/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Evidence Status
               </p>
               <div className="mt-2">
@@ -129,6 +155,25 @@ export function IncidentDetailModal({ open, onOpenChange, incident }: IncidentDe
               </div>
             </div>
           </div>
+
+          {report?.pdf_path && (
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold">Stored PDF Report Available</p>
+                  <p className="text-xs text-muted-foreground">
+                    {report.pdf_generated_at ? `Generated ${formatDate(report.pdf_generated_at)}` : 'Saved report copy available'}
+                  </p>
+                </div>
+                <Button asChild variant="outline" size="sm">
+                  <a href={report.pdf_path} target="_blank" rel="noopener noreferrer">
+                    <Download className="mr-2 h-4 w-4" />
+                    Open PDF
+                  </a>
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* Personal Information */}
           <div className="space-y-3 border-t pt-6">
@@ -250,12 +295,12 @@ export function IncidentDetailModal({ open, onOpenChange, incident }: IncidentDe
                 )}
 
                 {/* Phone Number */}
-                {evidence.phone_number && (
+                {evidence.suspicious_phone_number && (
                   <div className="rounded-lg bg-muted/50 p-4">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Contact Phone
+                      Suspicious Phone
                     </p>
-                    <p className="mt-2 text-sm">{evidence.phone_number}</p>
+                    <p className="mt-2 text-sm">{evidence.suspicious_phone_number}</p>
                   </div>
                 )}
 
@@ -280,6 +325,15 @@ export function IncidentDetailModal({ open, onOpenChange, incident }: IncidentDe
                       Analysis Summary
                     </p>
                     <p className="mt-3 whitespace-pre-wrap text-sm">{evidence.analysis_summary}</p>
+                  </div>
+                )}
+
+                {report?.image_summary && (
+                  <div className="rounded-lg bg-muted/50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Report Image Summary
+                    </p>
+                    <p className="mt-3 whitespace-pre-wrap text-sm">{report.image_summary}</p>
                   </div>
                 )}
               </div>

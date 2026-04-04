@@ -1,13 +1,22 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { StepIndicator } from "./StepIndicator";
 import { IncidentDescriptionStep } from "./steps/IncidentDescriptionStep";
 import { EvidenceDetailsStep } from "./steps/EvidenceDetailsStep";
 import { IncidentAnalysisStep } from "./steps/IncidentAnalysisStep";
 import { GuidanceSummaryStep } from "./steps/GuidanceSummaryStep";
-import { ArrowLeft, ArrowRight, Check, Shield } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, FileText, LogOut, Shield, UserCircle2 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const steps = [
   { id: 1, title: "Describe Incident", description: "Tell us what happened" },
@@ -16,31 +25,47 @@ const steps = [
   { id: 4, title: "Summary", description: "Final steps" },
 ];
 
-export function UserFlow() {
+interface UserFlowProps {
+  mode?: 'landing' | 'user-report';
+}
+
+export function UserFlow({ mode = 'landing' }: UserFlowProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAuthenticated, logout, user } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [incidentId, setIncidentId] = useState<number | null>(null);
   const [screenshotFiles, setScreenshotFiles] = useState<File[]>([]);
   // Always show intro on first page load
   const [showIntro, setShowIntro] = useState(() => {
+    if (mode === 'user-report') {
+      return false;
+    }
     // Only skip intro if explicitly told to, otherwise always show it
     const state = location.state as { skipIntro?: boolean } | null;
     return !state?.skipIntro;
   });
   const [introFading, setIntroFading] = useState(false);
-  const [userRole, setUserRole] = useState<'user' | 'admin' | null>(null);
+  const [userRole, setUserRole] = useState<'user' | 'admin' | null>(mode === 'user-report' ? 'user' : null);
 
   // Skip intro when coming back from admin dashboard
   useEffect(() => {
     console.log('[CyberGuide] UserFlow mounted. showIntro =', showIntro);
-    const state = location.state as { skipIntro?: boolean } | null;
+    const state = location.state as { skipIntro?: boolean; role?: 'user' | 'admin' } | null;
+    if (mode === 'user-report') {
+      setShowIntro(false);
+      setUserRole('user');
+      return;
+    }
     if (state?.skipIntro) {
       console.log('[CyberGuide] skipIntro flag found, hiding intro');
       setShowIntro(false);
     }
-  }, [location]);
+    if (state?.role) {
+      setUserRole(state.role);
+    }
+  }, [location, mode, showIntro]);
 
   // Theme colors based on role
   const getThemeColors = () => {
@@ -126,7 +151,7 @@ export function UserFlow() {
 
   // Computed analysis data (would come from backend in real app)
   const calculateRiskScore = () => {
-    let score = classificationData.classification_confidence || 50;
+    let score = classificationData.classification_confidence ?? 0;
     if (evidenceData.screenshots.length > 0) score += 10;
     if (evidenceData.transactionId) score += 5;
     if (evidenceData.suspiciousUrl) score += 10;
@@ -146,13 +171,27 @@ export function UserFlow() {
     confidence: classificationData.classification_confidence,
   };
 
+  const effectiveIncidentType = riskAssessmentData.attack_type || analysisData.category;
+  const effectiveRiskLevel = (riskAssessmentData.final_risk_level?.toLowerCase() as "low" | "medium" | "high" | undefined) || analysisData.riskLevel;
+  const effectiveRiskScore = riskAssessmentData.final_risk_score ?? analysisData.riskScore;
+  const effectiveEvidenceComplete = riskAssessmentData.evidence_present ?? analysisData.evidenceComplete;
+
   const summaryData = {
-    incidentType: analysisData.category,
-    riskLevel: analysisData.riskLevel,
-    evidenceComplete: analysisData.evidenceComplete,
+    incidentType: effectiveIncidentType,
+    riskLevel: effectiveRiskLevel,
+    evidenceComplete: effectiveEvidenceComplete,
     incidentDate: incidentData.incidentDate,
     amountInvolved: incidentData.amountInvolved,
   };
+
+  const summaryReady = (() => {
+    const phoneDigits = (incidentData.phoneNumber || '').replace(/\D/g, '');
+    return (
+      incidentData.name.trim().length >= 2 &&
+      phoneDigits.length >= 8 &&
+      incidentData.description.trim().length >= 20
+    );
+  })();
 
   const canProceed = () => {
     if (currentStep === 1) {
@@ -256,7 +295,7 @@ export function UserFlow() {
         final_risk_level: assessment.final_risk_level,
         final_risk_score: assessment.final_risk_score,
         classification_confidence: assessment.classification_confidence,
-        attack_type: assessment.attack_type,
+        attack_type: assessment.attack_type ?? assessment.crime_type,
         evidence_present: assessment.evidence_present,
       });
 
@@ -289,6 +328,41 @@ export function UserFlow() {
     console.log('[CyberGuide] Skipping intro, showing role selection...');
     setIntroFading(true);
     setTimeout(() => setShowIntro(false), 300);
+  };
+
+  const handleContinueAsUser = () => {
+    if (isAuthenticated) {
+      navigate('/report');
+      return;
+    }
+
+    navigate('/login', {
+      state: {
+        redirectTo: '/report',
+      },
+    });
+  };
+
+  const handleLogout = () => {
+    logout();
+    setUserRole(null);
+    setCurrentStep(1);
+    setIncidentId(null);
+    setShowIntro(mode === 'landing');
+    navigate('/');
+  };
+
+  const handleOpenSummary = () => {
+    if (!summaryReady) {
+      toast({
+        title: 'Summary unavailable',
+        description: 'Complete the incident details first to generate a meaningful summary.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setCurrentStep(4);
   };
 
   const saveEvidence = async (createdIncidentId: number) => {
@@ -372,30 +446,30 @@ export function UserFlow() {
         });
       }
 
-      // Ask server to process evidence screenshots via Gemini/Vision
+      // Ask server to process evidence screenshots via Groq
       try {
-        const gemResp = await fetch('/api/gemini/process-evidence', {
+        const groqResp = await fetch('/api/groq/process-evidence', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ incident_id: createdIncidentId }),
         });
 
-        if (gemResp.ok) {
-          const gemBody = await gemResp.json();
-          console.log('Evidence processed by Gemini:', gemBody);
+        if (groqResp.ok) {
+          const groqBody = await groqResp.json();
+          console.log('Evidence processed by Groq:', groqBody);
           // store summary locally for UI
-          setEvidenceData(prev => ({ ...prev, analysisSummary: gemBody.summary || '' }));
+          setEvidenceData(prev => ({ ...prev, analysisSummary: groqBody.summary || '' }));
           toast({ title: 'Evidence Analyzed', description: 'Evidence summary generated.' });
         } else {
-          console.warn('Gemini evidence processing failed');
+          console.warn('Groq evidence processing failed');
         }
       } catch (e) {
-        console.error('Error calling gemini process-evidence:', e);
+        console.error('Error calling groq process-evidence:', e);
       }
 
       // Analyze images and save summary to report
       try {
-        const reportResp = await fetch('/api/gemini/analyze-for-report', {
+        const reportResp = await fetch('/api/groq/analyze-for-report', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ incident_id: createdIncidentId }),
@@ -499,34 +573,17 @@ export function UserFlow() {
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
-      // Run classification now (after user submits description)
-      const classification = await classifyIncident(incidentData.description);
-
-      // Determine crime_type: prefer fresh classification, fallback to stored classificationData
-      let crimeType = 'Other';
-      if (classification && classification.attack_type) {
-        crimeType = classification.attack_type;
-        console.log('✅ Using fresh classification:', crimeType);
-      } else if (classificationData && classificationData.attack_type && classificationData.attack_type !== 'Unknown Attack') {
-        crimeType = classificationData.attack_type;
-        console.log('✅ Using stored classification:', crimeType);
-      } else {
-        console.warn('⚠️ Classification failed or returned Unknown Attack, defaulting to Other');
-        crimeType = 'Other';
-      }
-
       const payload = {
         name: incidentData.name,
         phone_number: incidentData.phoneNumber,
         incident_date: incidentData.incidentDate || new Date().toISOString(),
         amount_involved: Number(String(incidentData.amountInvolved).replace(/[^0-9.-]/g, '')) || 0,
         description: incidentData.description,
-        crime_type: crimeType,
         risk_score: analysisData.riskScore,
         evidence_status: analysisData.evidenceComplete ? 'complete' : 'incomplete',
       };
-      
-      console.log('📝 Submitting incident with crime_type:', crimeType);
+
+      console.log('📝 Submitting incident for server-side classification and persistence');
 
       const res = await fetch('/api/incidents', {
         method: 'POST',
@@ -551,17 +608,25 @@ export function UserFlow() {
       const createdIncidentId = created.incident_id || created._id;
       setIncidentId(createdIncidentId);
 
+      setClassificationData({
+        attack_type: created.crime_type || 'Unknown Attack',
+        classification_confidence: created.classification_confidence || 0,
+        keywords_found: [],
+        quality_score: created.classification_confidence || 0,
+        is_unknown: !created.crime_type || created.crime_type === 'Unknown Attack',
+      });
+
       toast({
         title: 'Incident Saved!',
-        description: `Your incident has been saved (ID: ${createdIncidentId}). Now add evidence if available.`,
+        description: `Saved as ${created.crime_type || 'Unknown Attack'} with ${created.classification_confidence || 0}% confidence (ID: ${createdIncidentId}).`,
       });
 
       // Create a report record with classification details
       try {
         const reportPayload = {
           incident_id: createdIncidentId,
-          attack_type: (classification && classification.attack_type) || classificationData.attack_type || 'Unknown Attack',
-          classification_confidence: (classification && classification.classification_confidence) || classificationData.classification_confidence || 0,
+          attack_type: created.crime_type || 'Unknown Attack',
+          classification_confidence: created.classification_confidence || 0,
         };
 
         const rep = await fetch('/api/reports', {
@@ -719,7 +784,7 @@ export function UserFlow() {
               <Button 
                 variant="outline" 
                 size="sm"
-                onClick={() => navigate("/admin")}
+                onClick={() => navigate("/admin-login")}
                 className={`${userRole === 'admin' ? 'border-purple-600/50 text-purple-400 hover:bg-purple-600/10' : ''}`}
               >
                 <Shield className="mr-2 h-4 w-4" />
@@ -737,15 +802,49 @@ export function UserFlow() {
             </div>
           )}
           {userRole === 'user' && !showIntro && (
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => setUserRole(null)}
-              className={`${userRole === 'user' ? 'border-blue-600/50 text-blue-400 hover:bg-blue-600/10' : ''}`}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back
-            </Button>
+            <div className="flex items-center gap-2">
+              {isAuthenticated && user && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="hidden sm:flex items-center gap-3 rounded-md border border-blue-600/40 bg-blue-600/10 px-3 py-1.5 text-left transition-colors hover:bg-blue-600/15">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-blue-300">
+                          {user.fullName || user.username || user.email}
+                        </p>
+                        <p className="truncate text-xs text-slate-400">{user.email}</p>
+                      </div>
+                      <ChevronDown className="h-4 w-4 shrink-0 text-blue-300" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 border-blue-900/50 bg-slate-900 text-slate-100">
+                    <DropdownMenuLabel className="text-slate-200">My Account</DropdownMenuLabel>
+                    <DropdownMenuSeparator className="bg-slate-800" />
+                    <DropdownMenuItem onClick={() => navigate('/dashboard')} className="cursor-pointer focus:bg-slate-800 focus:text-blue-300">
+                      <UserCircle2 className="mr-2 h-4 w-4" />
+                      Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled={!summaryReady} onClick={handleOpenSummary} className="cursor-pointer focus:bg-slate-800 focus:text-blue-300 data-[disabled]:cursor-not-allowed">
+                      <FileText className="mr-2 h-4 w-4" />
+                      {summaryReady ? 'Summary' : 'Summary (complete details first)'}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-slate-800" />
+                    <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-400 focus:bg-slate-800 focus:text-red-300">
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Logout
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => mode === 'user-report' ? navigate('/') : setUserRole(null)}
+                className={`${userRole === 'user' ? 'border-blue-600/50 text-blue-400 hover:bg-blue-600/10' : ''}`}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back
+              </Button>
+            </div>
           )}
         </div>
       </header>
@@ -769,7 +868,7 @@ export function UserFlow() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
                 {/* User Card */}
                 <div
-                  onClick={() => setUserRole('user')}
+                  onClick={handleContinueAsUser}
                   className="group cursor-pointer"
                 >
                   <div className="h-full rounded-xl border border-gray-700 bg-slate-800/50 p-8 transition-all duration-300 hover:border-blue-500 hover:bg-slate-800/80 hover:shadow-lg hover:shadow-blue-500/20">
@@ -838,7 +937,7 @@ export function UserFlow() {
                           <span>Threat intelligence</span>
                         </li>
                       </ul>
-                      <Button className="w-full mt-6 bg-purple-600 hover:bg-purple-700 gap-2" onClick={() => navigate('/admin')}>
+                      <Button className="w-full mt-6 bg-purple-600 hover:bg-purple-700 gap-2" onClick={() => navigate('/admin-login')}>
                         Go to Admin Panel
                         <ArrowRight className="h-4 w-4" />
                       </Button>
@@ -888,8 +987,21 @@ export function UserFlow() {
             <GuidanceSummaryStep 
               summaryData={summaryData} 
               userRole={userRole}
-              riskScore={analysisData.riskScore}
-              evidenceSummary={incidentData.description}
+              riskScore={effectiveRiskScore}
+              evidenceSummary={evidenceData.analysisSummary || incidentData.description}
+              reportData={{
+                incidentId,
+                name: incidentData.name,
+                phoneNumber: incidentData.phoneNumber,
+                description: incidentData.description,
+                classificationConfidence: riskAssessmentData.classification_confidence || classificationData.classification_confidence,
+                evidence: {
+                  transactionId: evidenceData.transactionId,
+                  suspiciousPhoneNumber: evidenceData.phoneNumber,
+                  suspiciousUrl: evidenceData.suspiciousUrl,
+                  screenshotCount: screenshotFiles.length,
+                },
+              }}
             />
           )}
 

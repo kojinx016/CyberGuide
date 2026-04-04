@@ -1,0 +1,202 @@
+[
+  {
+    "text": "A bank-lookalike email said my net banking would be blocked unless I verified my account through a link, and after I entered my password fraudulent transfers appeared.",
+    "label": "Phishing"
+  },
+  {
+    "text": "I received a fake courier delivery SMS with a payment link, entered my debit card details, and the scammers immediately used them for online purchases.",
+    "label": "Phishing"
+  },
+  {
+    "text": "Someone sent a fake income tax refund website over WhatsApp, and after signing in with my banking credentials I saw unauthorized withdrawals.",
+    "label": "Phishing"
+  },
+  {
+    "text": "A message claiming to be from my email provider asked me to reset my password using an urgent security form, but it was a clone page that stole my login.",
+    "label": "Phishing"
+  },
+  {
+    "text": "I opened a supposed KYC update portal from a text message, entered account credentials and PAN details, and later discovered money had been moved out.",
+    "label": "Phishing"
+  },
+  {
+    "text": "After installing pirated video-editing software, all my office documents were renamed and a note demanded cryptocurrency to unlock the files.",
+    "label": "Ransomware"
+  },
+  {
+    "text": "A downloaded attachment from an unknown sender encrypted photos and spreadsheets on my laptop and displayed a payment deadline to restore them.",
+    "label": "Ransomware"
+  },
+  {
+    "text": "My system suddenly locked shared folders across the office network and a ransom screen asked for Bitcoin to recover business files.",
+    "label": "Ransomware"
+  },
+  {
+    "text": "An installer from a forum infected the computer, encrypted project backups, and warned that the key would be deleted if I did not pay.",
+    "label": "Ransomware"
+  },
+  {
+    "text": "A fake invoice zip file ran malware that encrypted every file on the machine and replaced the wallpaper with extortion instructions.",
+    "label": "Ransomware"
+  },
+  {
+    "text": "A caller pretending to be bank support convinced me to install AnyDesk and then guided me to approve a transfer from my own account.",
+    "label": "Social Engineering"
+  },
+  {
+    "text": "Someone posing as customer care emotionally pressured me to share screen access and used that access to move money during the call.",
+    "label": "Social Engineering"
+  },
+  {
+    "text": "A fraudster claimed my SIM would be blocked, manipulated me into following steps on my phone, and got me to reveal sensitive banking prompts.",
+    "label": "Social Engineering"
+  },
+  {
+    "text": "I got a call from a fake electricity board agent threatening disconnection and was rushed into making a payment and sharing account information.",
+    "label": "Social Engineering"
+  },
+  {
+    "text": "A scammer pretending to help with a refund used persuasion and urgency to make me log into apps while they watched through screen sharing.",
+    "label": "Social Engineering"
+  },
+  {
+    "text": "I typed my Instagram username and password into a fake login page and within minutes the attacker changed the email and locked me out.",
+    "label": "Account Takeover"
+  },
+  {
+    "text": "My social media account was hijacked after I entered credentials on a cloned sign-in form and the password recovery options were changed.",
+    "label": "Account Takeover"
+  },
+  {
+    "text": "A gaming account I use daily was taken over when I responded to a fake verification request and the attacker replaced my phone number.",
+    "label": "Account Takeover"
+  },
+  {
+    "text": "I lost access to my email after falling for a malicious login prompt, and the attacker enabled a new recovery address and active sessions.",
+    "label": "Account Takeover"
+  },
+  {
+    "text": "My marketplace seller account was stolen after I entered my credentials on a lookalike page and unauthorized listings were posted.",
+    "label": "Account Takeover"
+  },
+  {
+    "text": "A browser extension downloaded from an untrusted website harvested saved passwords and silently sent them to a remote server.",
+    "label": "Malware"
+  },
+  {
+    "text": "The laptop became slow after installing a free utility, and scans later found a trojan that captured keystrokes and browser sessions.",
+    "label": "Malware"
+  },
+  {
+    "text": "A cracked mobile app package contained spyware that read SMS messages and accessed contacts in the background.",
+    "label": "Malware"
+  },
+  {
+    "text": "An attachment from a fake invoice dropped malicious code that kept reconnecting to suspicious domains and stealing system information.",
+    "label": "Malware"
+  },
+  {
+    "text": "Unknown software installed itself after clicking a pop-up update banner and started capturing browser cookies and login sessions.",
+    "label": "Malware"
+  },
+  {
+    "text": "I shared Aadhaar, PAN, and a selfie for a fake job application, and later loans were opened using my documents without permission.",
+    "label": "Identity Theft"
+  },
+  {
+    "text": "A fraudulent recruiter collected my KYC documents and those papers were later used to create accounts and commit financial fraud.",
+    "label": "Identity Theft"
+  },
+  {
+    "text": "My identity documents were copied during a fake verification process and then misused to register wallet accounts in my name.",
+    "label": "Identity Theft"
+  },
+  {
+    "text": "Someone used the scanned passport and PAN card I uploaded to a bogus service portal to impersonate me in multiple transactions.",
+    "label": "Identity Theft"
+  },
+  {
+    "text": "After submitting personal ID documents to a suspicious financing website, I discovered unauthorized accounts and credit checks under my identity.",
+    "label": "Identity Theft"
+  },
+  {
+    "text": "While using open public WiFi at a cafe, my banking session appeared intercepted and suspicious logins started immediately afterward.",
+    "label": "Network Attack"
+  },
+  {
+    "text": "A fake hotspot at the airport captured my traffic, and soon my payment app credentials were compromised.",
+    "label": "Network Attack"
+  },
+  {
+    "text": "Our office site was flooded with malicious traffic and customer services became unreachable for hours during the attack.",
+    "label": "Network Attack"
+  },
+  {
+    "text": "Repeated hostile requests overwhelmed the company portal until it crashed, indicating a denial-of-service style network assault.",
+    "label": "Network Attack"
+  },
+  {
+    "text": "After connecting to unsecured WiFi, sensitive sessions were intercepted and login tokens appeared to be stolen in transit.",
+    "label": "Network Attack"
+  },
+  {
+    "text": "I paid for a discounted product on a fake shopping site, but no item arrived and the seller disappeared after taking card payment.",
+    "label": "E-commerce Fraud"
+  },
+  {
+    "text": "A fraudulent online store copied a well-known brand, collected my order payment, and never shipped the electronics I purchased.",
+    "label": "E-commerce Fraud"
+  },
+  {
+    "text": "I entered UPI details on a fake resale marketplace page and the scammer used the information to debit money instead of receiving payment.",
+    "label": "E-commerce Fraud"
+  },
+  {
+    "text": "A social media ad led to a counterfeit seller website where I paid for a phone and then received neither refund nor product.",
+    "label": "E-commerce Fraud"
+  },
+  {
+    "text": "The merchant portal looked genuine, but it was a cloned storefront that stole my card data and provided no actual goods.",
+    "label": "E-commerce Fraud"
+  },
+  {
+    "text": "A trading app promised guaranteed daily returns, but after I deposited funds the withdrawal option stopped working and support vanished.",
+    "label": "Investment Scam"
+  },
+  {
+    "text": "I joined a crypto investment group that showed fake profits and kept demanding more deposits while blocking every withdrawal request.",
+    "label": "Investment Scam"
+  },
+  {
+    "text": "An online advisor convinced me to invest in a fake platform with screenshots of huge gains, and all deposited money became inaccessible.",
+    "label": "Investment Scam"
+  },
+  {
+    "text": "A fraudulent stock-tip channel redirected me to a sham brokerage dashboard that accepted deposits but never allowed payout.",
+    "label": "Investment Scam"
+  },
+  {
+    "text": "I transferred savings into a supposed high-return investment portal and later found the website and customer support completely gone.",
+    "label": "Investment Scam"
+  },
+  {
+    "text": "A caller claiming to reverse a failed transaction asked for the OTP from my phone, and after I shared it money was withdrawn instantly.",
+    "label": "OTP Scam"
+  },
+  {
+    "text": "I received a fake bank call asking me to confirm an OTP for account verification, but it was used to authorize unauthorized transfers.",
+    "label": "OTP Scam"
+  },
+  {
+    "text": "During a parcel scam, the fraudster requested the one-time password sent to my device and used it to complete a UPI debit.",
+    "label": "OTP Scam"
+  },
+  {
+    "text": "A payment app scammer said I had to read out the OTP to receive money, but sharing it allowed them to take funds from my wallet.",
+    "label": "OTP Scam"
+  },
+  {
+    "text": "Someone pretending to be from customer support tricked me into disclosing the SMS verification code, which enabled unauthorized banking activity.",
+    "label": "OTP Scam"
+  }
+]
